@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 마피아 AI 추가 — 구현 계획</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;
+        --muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--gold:#fbbf24;--violet:#9b8cff;--amber:#f59e0b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%, #17213c 0%, var(--bg) 62%),var(--bg);
+       color:var(--txt);font:15px/1.65 'Segoe UI',system-ui,sans-serif;padding:30px 16px 90px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 4px}.h1c{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 26px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 8px}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  a{color:var(--cyan)}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .ok{background:rgba(34,197,94,.14);color:#9af0b6;border:1px solid #1f5236}
+  .warn{background:rgba(251,191,36,.15);color:#ffd77a;border:1px solid #5a4a1f}
+  .out{background:rgba(239,68,68,.15);color:#ff9a9a;border:1px solid #5a2330}
+  .muted{color:var(--muted)}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,monospace;white-space:pre;color:#cfe9ff;overflow:auto;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0c1322}
+  .chk{list-style:none;padding-left:0}
+  .chk li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--cyan);border-radius:5px;margin-top:3px;
+       background:transparent}
+  .foot{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+  .b{color:var(--txt);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎭 ASTRA · <span class="h1c">마피아 — AI 추가</span> 구현 계획 <span class="muted" style="font-size:14px">(v2 — 수정본)</span></h1>
+  <p class="lead">사람이 부족할 때(심지어 실제 참가자가 <b>1명</b>뿐일 때도) 방장이 직접 <b>AI 인원 수를 정해서</b> 채워 넣는 기능. 버튼은 공개 패널이 아니라 <b>방장 전용 DM 제어판</b>에 둔다. 게임 엔진(직업/밤낮/투표/정산)은 그대로 — AI는 그냥 "이미 준비된 봇 계정"을 정원에 끼워 넣는 것뿐이다.</p>
+
+  <section>
+    <h2><span class="num">A</span> 목표 & 전제 (수정됨)</h2>
+    <ul>
+      <li><span class="pill out">변경</span> <b class="b">버튼 위치</b>: 패널(<code>MafiaPanelView</code>, 방 생성/참가/도움말이 있는 그 임베드)이 <b>아니라</b>, 방을 만든 뒤 방장에게 DM으로 가는 <b>제어판(<code>MafiaHostView</code>)</b>에 <b>🤖 AI 추가</b> 버튼을 추가한다.</li>
+      <li><span class="pill out">변경</span> <b class="b">베팅 고정 없음</b>: "AI 모드"라는 별도 방 종류가 아니라, <b>일반 방 어디서든</b> 방장이 부족한 인원을 AI로 채우는 기능이다. 베팅액은 그 방의 베팅액(방장이 처음 정한 금액)을 그대로 따른다.</li>
+      <li><span class="pill out">변경</span> <b class="b">인원 수 직접 지정</b>: 버튼 클릭 → 모달에서 "몇 명 추가할지" 숫자 입력 → 그 수만큼 AI를 채워 넣는다. 실제 참가자가 1명이어도 호출 가능.</li>
+      <li><b class="b">전제(사용자 제공)</b>: AI 플레이어는 사용자가 직접 준비해 서버에 미리 초대해 둘 <b>별도 봇 계정 여러 개</b>다. "AI 추가"를 누르면 그 풀(pool)에서 사용 가능한 계정을 골라 <b>곧바로 게임 참가자 명단에 등록</b>한다 — AI 쪼이 스스로 [🎭 참가]를 누를 필요가 없다.</li>
+      <li><b class="b">이 작업이 만들지 않는 것</b>: AI의 사고/행동 로직(밤 행동 선택, 투표 판단, DM 반응 등)은 전혀 만들지 않는다. 그건 사용자가 준비한 봇 프로그램이 스스로 ASTRA의 DM(역할 안내·밤 행동 요청)에 반응하는 방식으로 처리해야 함 — 기존 night-action 코드는 이미 "그 디스코드 계정이 보낸 반응"만 보고 동작하므로 사람/봇을 가리지 않는다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">B</span> 현재 구조 (변경 없이 재사용)</h2>
+    <table>
+      <tr><th>구성요소</th><th>위치</th><th>역할</th></tr>
+      <tr><td><code>MafiaHostView</code></td><td>mafia.py:298</td><td>방장 전용 DM 제어판 — 현재 "게임 시작" / "게임 취소" 버튼만 있음. <b>여기에 "AI 추가" 버튼을 새로 단다.</b></td></tr>
+      <tr><td><code>_create_room(interaction, bet)</code></td><td>mafia.py:437</td><td>방 생성 — 변경 없음. 여기서 정해진 <code>game.bet</code>을 AI 추가 시에도 그대로 사용.</td></tr>
+      <tr><td><code>_handle_join(interaction, game)</code></td><td>mafia.py:567</td><td>참가자 베팅 차감 → DM 확인 → 명단 등록. 이 핵심 로직(포인트 차감 + <code>game.players[id] = Player(...)</code>)을 <b>AI 추가에도 그대로 재사용</b>할 수 있도록 공통 헬퍼로 살짝 추출한다.</td></tr>
+      <tr><td><code>_refresh_host_dm</code> / <code>_update_waiting_board</code></td><td>mafia.py:643 / 635</td><td>인원 변경 시 DM 패널·대기보드 갱신 — 그대로 재사용.</td></tr>
+      <tr><td>게임 진행·정산</td><td>mafia.py 전반</td><td>직업 배정, 밤/낮 사이클, 투표, 팟 분배 — <b>완전히 그대로 재사용</b>. <code>player.member.send(...)</code>로 DM을 보내므로 그 계정이 사람이든 AI 봇이든 동일하게 동작.</td></tr>
+    </table>
+    <p class="muted">확인된 사실: 참가 로직은 <code>isinstance(member, discord.Member)</code>만 검사하고 <code>.bot</code> 여부는 전혀 보지 않는다. 즉 <b>봇 계정도 서버 멤버이기만 하면 이미 게임에 들어갈 수 있는 구조</b>이며, 이 부분 자체는 코드 수정이 필요 없다. 다만 지금은 "그 봇이 스스로 [🎭 참가]를 누르는" 경로만 있으므로, "방장이 수동으로 N명 채워 넣는" 경로를 새로 추가해야 한다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">C</span> 변경 사항 (구체적, 수정본)</h2>
+    <ol>
+      <li><b class="b">신규 설정</b> <code>hardcoded_config.py</code>에 <code>MAFIA_AI_BOT_IDS: list[str] = []</code> 추가 — 사용자가 준비해둘 AI 봇 계정들의 유저 ID 목록. (값을 알려주시면 채워드림. 빈 채로 두면 "AI 추가" 버튼이 "등록된 AI 봇이 없습니다" 안내만 띄움.)</li>
+      <li><b class="b"><code>Player</code> 데이터클래스</b>에 <code>is_ai: bool = False</code> 필드 추가 — 명단·보드에 🤖 표시용.</li>
+      <li><b class="b"><code>MafiaHostView</code>에 버튼 추가</b>: <code>🤖 AI 추가</code> — 방장만 클릭 가능(기존 버튼들과 동일한 host_id 검사). 게임이 이미 시작됐으면 비활성 안내.</li>
+      <li><b class="b">모달</b> <code>MafiaAiAddModal</code>: "추가할 AI 인원 수" 숫자 입력. 제출 시 검증:
+        <ul>
+          <li>1 이상, 그리고 <code>MAX_PLAYERS - len(game.players)</code> 이하</li>
+          <li>설정된 AI 풀(<code>MAFIA_AI_BOT_IDS</code>) 중 길드 멤버이면서 <b>다른 진행 중인 방에 참여 중이지 않은</b> 계정만 후보로 사용</li>
+        </ul>
+      </li>
+      <li><b class="b">추가 처리</b>(공통 헬퍼로 추출한 join 로직 재사용): 후보 계정별로 <code>game.bet</code> 만큼 포인트 차감(잔액 부족하면 그 계정만 건너뜀) → DM 발송 시도(실패해도 건너뛰고 계속 진행, 사람 참가 때처럼 막지 않음 — AI 봇이 당장 응답 못 해도 방장이 알 수 있게 결과에 표시) → <code>game.players[id] = Player(..., is_ai=True)</code> 등록.</li>
+      <li><b class="b">결과 보고</b>: "요청 N명 중 실제 K명 추가됨 (사유: 포인트 부족 1명, 풀 부족 등)" 형태로 방장에게 ephemeral 응답.</li>
+      <li><b class="b">표시 갱신</b>: 추가 후 <code>_update_waiting_board</code> + <code>_refresh_host_dm</code> 호출(기존 패턴 그대로). 명단에서 AI는 이름 앞에 🤖 표시.</li>
+      <li><b class="b">도움말(❓) 임베드</b>에 한 줄 추가: "🤖 **AI 추가** — 방장 DM 제어판에서 인원이 부족할 때 AI를 채울 수 있어요."</li>
+    </ol>
+    <p class="muted">정원/최소인원(5~10명), 직업 배정표, 밤/낮 처리, 정산 로직은 그대로다 — "AI 추가"는 호스트가 명단에 인원을 더 넣는 또 하나의 경로일 뿐, 별도 게임 모드가 아니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">D</span> 명시적으로 하지 않는 것</h2>
+    <ul>
+      <li><span class="pill out">제외</span> AI의 사고/행동 로직(밤 행동 선택, 투표 판단, DM 반응) — 사용자가 준비한 외부 봇 프로그램의 몫.</li>
+      <li><span class="pill out">제외</span> AI가 직접 [🎭 참가]를 누르는 경로 — "AI 추가" 버튼이 방장 대신 등록해주므로 필요 없음.</li>
+      <li><span class="pill out">제외</span> 전용 직업표/룰 변경 — 일반 마피아와 동일한 <code>ROLE_TABLE</code>·정산 로직 그대로.</li>
+      <li><span class="pill out">제외</span> 게임 시작 후 AI 추가/제거 — "AI 추가"는 대기 중(<code>game.started == False</code>)일 때만 가능.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">E</span> 가정 & 확인 필요한 리스크</h2>
+    <div class="grid">
+      <div class="card"><b class="b">AI 봇 ID 목록</b><br>
+        <code>MAFIA_AI_BOT_IDS</code>에 사용자가 준비한 봇 계정들의 유저 ID를 넣어줘야 동작한다. 몇 개를 준비할지, ID를 언제 알려줄지 필요. <span class="pill warn">확인 필요</span></div>
+      <div class="card"><b class="b">DM 의존성</b><br>
+        직업 배분·밤 행동 안내는 DM으로 간다. AI 봇 계정들이 다른 봇으로부터의 DM을 차단하지 않아야 게임이 정상 진행된다. <span class="pill warn">확인 필요</span></div>
+      <div class="card"><b class="b">포인트 보유</b><br>
+        AI 추가 시에도 그 방 베팅액만큼 AI 계정의 포인트가 차감된다. 잔액이 없으면 그 계정은 건너뛰므로, 미리 관리자 명령(<code>/포인트주기</code>)으로 충전해두는 걸 권장.</div>
+      <div class="card"><b class="b">동시 참여 충돌</b><br>
+        같은 AI 봇 계정이 동시에 여러 방에 끼는 걸 막기 위해, 추가 시 "이미 다른 활성 게임에 참여 중인지" 체크한다.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">F</span> 작업 체크리스트</h2>
+    <ul class="chk">
+      <li><span class="box"></span> <code>hardcoded_config.py</code>에 <code>MAFIA_AI_BOT_IDS</code> 추가</li>
+      <li><span class="box"></span> <code>Player.is_ai</code> 필드 추가</li>
+      <li><span class="box"></span> <code>_handle_join</code>의 핵심 로직(차감→DM→등록)을 공통 헬퍼로 추출</li>
+      <li><span class="box"></span> <code>MafiaHostView</code>에 <code>🤖 AI 추가</code> 버튼 + 인원 수 입력 모달 추가</li>
+      <li><span class="box"></span> AI 후보 선정(풀에서 길드 멤버·미참여자만) 및 일괄 등록 로직 구현</li>
+      <li><span class="box"></span> 결과 요약(성공/실패 사유) 방장에게 응답</li>
+      <li><span class="box"></span> 대기보드/방장DM 명단에 🤖 표시, 도움말 문구 추가</li>
+      <li><span class="box"></span> 수동 테스트: 실제 참가자 1명 + AI 4명 추가 → 최소인원 충족 → 게임 시작까지 확인</li>
+    </ul>
+  </section>
+
+  <p class="foot">예상 변경 파일: <code>cogs/mafia.py</code>, <code>cogs/hardcoded_config.py</code>. 신규 파일 없음. 위 범위로 승인하시면 바로 구현 들어가겠습니다. (단, <code>MAFIA_AI_BOT_IDS</code> 값은 준비되시면 알려주세요 — 비어 있어도 코드는 동작하지만 실제로 추가될 AI는 0명입니다.)</p>
+</div>
+</body>
+</html>

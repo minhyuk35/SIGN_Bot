@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 게임 방(로비) 시스템 — 설계 & 구현 계획</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;
+        --muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--violet:#9b8cff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);
+       color:var(--txt);font:15px/1.65 'Segoe UI',system-ui,sans-serif;padding:30px 16px 90px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 4px}.h1c{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 26px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 8px}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,monospace;white-space:pre;color:#cfe9ff;overflow:auto;font-size:13px}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .chk{list-style:none;padding-left:0}
+  .chk li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--green);border-radius:5px;margin-top:3px;
+       background:var(--green);position:relative}
+  .box::after{content:"✓";color:#06210f;font-weight:800;font-size:12px;position:absolute;left:3px;top:-4px}
+  .foot{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎮 ASTRA · <span class="h1c">게임 방(로비)</span> 시스템 — 설계 & 구현 계획</h1>
+  <p class="lead">티켓처럼 방을 열고 → 전용 채널 + 임시 역할 자동 생성 → 입장 버튼으로 역할 자동 부여 · 인원 표시 · 방장만 시작/닫기 · 퇴장은 DM.</p>
+
+  <section>
+    <h2><span class="num">A</span> 개요</h2>
+    <ul>
+      <li><b class="b">카테고리</b>: <code>1232559964522807377</code> 에 방 채널 생성 (입장 패널은 명령/패널을 쓴 채널 그대로)</li>
+      <li><b class="b">방 생성</b>: <code>/방 만들기 [인원]</code> 또는 패널의 <b>🎮 방 만들기</b> 버튼(인원 입력 모달)</li>
+      <li>생성 시 <b>임시 역할</b>(🎮 게임방 N)과 <b>전용 텍스트 채널</b>(게임방-N)을 만들고, 그 역할만 채널을 볼 수 있게 권한 설정</li>
+      <li>방이 <b>2개</b>면 역할/채널이 <b>1·2로 따로</b> 생성·부여됨 (방마다 독립)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">B</span> 입장 패널 임베드 (실시간 인원 표시)</h2>
+    <div class="term">🎮 게임방 N
+방장 : @방장          인원 : 3 / 8          상태 : 🟢 입장 가능
+채널 : #게임방-N
+[ ✅ 입장 ]  [ 🚪 퇴장 ]  [ ▶️ 시작(방장) ]  [ 🗑️ 방 닫기(방장) ]</div>
+    <ul>
+      <li><b>입장</b>: 정원 미달 시 임시 역할 자동 부여 → 채널 접근 · 인원 +1 (임베드 즉시 갱신)</li>
+      <li><b>퇴장</b>: 역할 회수 · 인원 -1 · 본인에게 <b>DM 안내</b> (방장은 [방 닫기] 사용)</li>
+      <li><b>시작</b>: <b>방장만</b> · 입장 잠금 + 방 채널에 시작 공지(역할 멘션)</li>
+      <li><b>방 닫기</b>: 방장만 · 채널·역할 삭제 + 참가자 전원 <b>DM</b> + 패널 닫힘 처리</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">C</span> 생성 흐름 & 권한</h2>
+    <div class="term">/방 만들기 [인원]
+   ├ 권한 확인(역할/채널 관리) · 카테고리 확인 · 호스트 중복 방 확인
+   ├ 방 번호 예약(동기) → 동시 생성 충돌 방지
+   ├ create_role("🎮 게임방 N")
+   ├ create_text_channel("게임방-N", 카테고리, overwrites)
+   │     @everyone=보기X · 역할=보기/채팅O · 봇=관리O
+   ├ 방장에게 역할 부여 + members 등록
+   └ 입장 패널 임베드 전송(현재 채널) + 방 채널 환영 메시지</div>
+    <p class="muted">봇은 <b>역할 관리 · 채널 관리</b> 권한과, 만든 역할보다 <b>높은 역할 위치</b>가 필요합니다.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">D</span> 명령어</h2>
+    <table>
+      <tr><th>명령</th><th>권한</th><th>설명</th></tr>
+      <tr><td><code>/방 만들기 [인원]</code></td><td>모두</td><td>방 생성(인원 2~25, 기본 8)</td></tr>
+      <tr><td><code>/방 패널</code></td><td>관리자</td><td>티켓형 '🎮 방 만들기' 버튼 패널 게시(인원 모달)</td></tr>
+      <tr><td><code>/방 정리</code></td><td>관리자</td><td>남은 게임방 채널·역할 일괄 정리(재시작 잔여물 청소)</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="num">E</span> 오류 · 버그 점검 (처리 완료)</h2>
+    <ul class="chk">
+      <li><span class="box"></span><span><b>권한 부족</b>(역할/채널 관리) — 사전 확인 + <code>Forbidden</code> 캐치, 안내</span></li>
+      <li><span class="box"></span><span><b>카테고리 없음</b> — 확인 후 생성 중단</span></li>
+      <li><span class="box"></span><span><b>방 번호 충돌</b> — 번호를 <b>await 전에 동기 예약</b></span></li>
+      <li><span class="box"></span><span><b>부분 실패 정리</b> — 채널 생성 실패 시 만든 역할 삭제 등 롤백</span></li>
+      <li><span class="box"></span><span><b>중복 입장 / 정원 초과</b> — 차단</span></li>
+      <li><span class="box"></span><span><b>방장 퇴장</b> — [방 닫기]로 유도(혼자 빠지지 않게)</span></li>
+      <li><span class="box"></span><span><b>호스트 중복 방</b> — 1인 1방</span></li>
+      <li><span class="box"></span><span><b>시작 후 입장</b> — 잠금</span></li>
+      <li><span class="box"></span><span><b>닫기 정리</b> — 채널·역할 삭제, 역할 삭제 시 자동 회수, 패널 view 제거</span></li>
+      <li><span class="box"></span><span><b>DM 실패</b> — 전부 try/except</span></li>
+      <li><span class="box"></span><span><b>봇 재시작 잔여물</b> — 메모리 소실 → <code>/방 정리</code>로 청소</span></li>
+      <li><span class="box"></span><span><b>동시 방 수 제한</b> — <code>MAX_ROOMS</code></span></li>
+    </ul>
+  </section>
+
+  <p class="foot">ASTRA · Game Room design · 2026-06-16</p>
+</div>
+</body>
+</html>

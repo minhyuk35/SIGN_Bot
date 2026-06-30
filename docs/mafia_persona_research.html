@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA 마피아 · AI 페르소나 자료조사 & 개선안</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;--muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--gold:#fbbf24;--violet:#9b8cff;--red:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);color:var(--txt);font:14px/1.65 'Segoe UI',system-ui,sans-serif;padding:30px 16px 100px}
+  .wrap{max-width:1040px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 4px}.h1c{color:var(--cyan)}.lead{color:var(--muted);margin:0 0 22px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 9px}
+  h3{font-size:14.5px;margin:16px 0 6px;color:var(--gold)}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff;font-size:12.5px}
+  ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--gold)}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);margin-left:6px}
+  .keep{color:var(--green);border-color:#1c5e36}.change{color:var(--gold);border-color:#5e4a1c}.new{color:var(--violet);border-color:#3a3168}
+  blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--cyan);background:#0d1424;color:var(--muted);border-radius:0 8px 8px 0}
+  pre{background:#0a1020;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:12px;color:#cfe8ff}
+  a{color:var(--cyan)}
+  .foot{color:var(--muted);font-size:12px;margin-top:22px;text-align:center}
+  .src li{font-size:12.5px}
+</style></head>
+<body><div class="wrap">
+<h1>🎭 ASTRA 마피아 · <span class="h1c">AI 페르소나</span> 자료조사 &amp; 개선안</h1>
+<p class="lead">Character.AI · Zeta(제타) · 캐릭터 카드 표준 · 학술 연구가 "지정된 페르소나로 자연스럽게 대화"를 어떻게 만드는지 조사하고, 현재 마피아 코드에 무엇을 고치고 무엇을 그대로 둘지 정리했습니다.</p>
+
+<!-- ───────────────────────── PART 1 ───────────────────────── -->
+<section>
+  <h2><span class="num">1</span> 자료조사 — 페르소나 앱들은 캐릭터를 어떻게 만드나</h2>
+
+  <h3>1-1. Character.AI — "정의(Definition)" = 예시 대화 덩어리</h3>
+  <ul>
+    <li>핵심은 <b>설명이 아니라 예시 대화</b>다. 정의(0~32,000자)에 <code>이름: 대사</code> 형식의 샘플 대화를 넣으면, 모델이 그 말투·리듬·성격을 <b>흉내내며 학습</b>한다("말하기"보다 "보여주기").</li>
+    <li>변수: <code>{{char}}</code>(캐릭터), <code>{{user}}</code>(상대), <code>{{random_user_1/2}}</code>(예시 대화임을 현재 대화와 구분시키는 가짜 상대).</li>
+    <li><b>행동+대사를 함께</b> 보여주면 그 구조를 따라 한다(예: "*턱을 굳히며* …"). 감정을 라벨("화남")로 적지 말고 행동으로.</li>
+    <li><b>중요한 건 앞쪽에.</b> 긴 정의는 대화가 길어지면 잘려나가므로, 핵심 성격·예시를 맨 앞 800자에 둔다(가중치 최대).</li>
+  </ul>
+
+  <h3>1-2. 캐릭터 카드 표준 (SillyTavern V2) — 필드를 구조화</h3>
+  <p class="muted">롤플레이 업계의 사실상 표준 포맷. 페르소나를 분리된 필드로 정의하고, 각 필드가 프롬프트에 다르게 주입된다.</p>
+  <table>
+    <tr><th>필드</th><th>용도</th><th>주입 방식</th></tr>
+    <tr><td><code>name</code></td><td>캐릭터 이름</td><td>전 구간</td></tr>
+    <tr><td><code>description</code></td><td>핵심 정체성·외형·배경</td><td>시스템에 상주</td></tr>
+    <tr><td><code>personality</code></td><td>성격 특성·행동 패턴(요약)</td><td>시스템에 상주</td></tr>
+    <tr><td><code>scenario</code></td><td>대화가 시작되는 상황·긴장</td><td>시스템에 상주</td></tr>
+    <tr><td><code>first_mes</code></td><td>도입부(첫 인사) — 전기문이 아니라 바로 플레이되는 대사</td><td>대화 첫 메시지</td></tr>
+    <tr><td><code>mes_example</code></td><td><b>예시 대화(few-shot)</b> · <code>&lt;START&gt;</code>로 블록 구분</td><td>초반 컨텍스트(점차 밀려남)</td></tr>
+    <tr><td><code>system_prompt</code></td><td>전역 행동 규칙(프론트 기본 시스템 대체)</td><td>시스템 최상단</td></tr>
+    <tr><td><code>post_history_instructions</code></td><td>대화 직후 다시 강조할 규칙(가장 안 잊힘)</td><td>히스토리 끝(가장 가까움)</td></tr>
+    <tr><td><code>character_book</code> (로어북)</td><td>키워드가 등장할 때만 끼워넣는 설정 메모리</td><td>조건부(키 매칭 시)</td></tr>
+    <tr><td><code>alternate_greetings</code></td><td>도입부 대안(스와이프)</td><td>선택지</td></tr>
+  </table>
+  <blockquote>핵심 교훈: <b>"항상 보여줄 규칙(system)"</b> 과 <b>"끝에서 다시 못박는 규칙(post-history)"</b> 을 나누면 캐릭터가 대화가 길어져도 안 무너진다. 로어북은 "필요할 때만" 정보를 넣어 토큰을 아낀다.</blockquote>
+
+  <h3>1-3. Zeta(제타, 스캐터랩) — 한국형, "도입부 + 예시 + 스타일"</h3>
+  <ul>
+    <li>제작 필수: <b>이름 · 성격 · 말투 · 배경 스토리 · 세계관 · 도입부(첫 상황/첫 인사)</b>. 도입부는 등록 필수 항목.</li>
+    <li><b>스타일 탭</b>으로 전개 방식을 따로 조절: <span class="muted">시점 · 시제 · 응답 길이 · 표현 방식 · 전개 속도 · 난이도 · 분위기 · 스토리텔링 스타일.</span> → "무엇을 말하나"(페르소나)와 "어떻게 풀어가나"(스타일)를 <b>분리</b>한 게 포인트.</li>
+    <li>해시태그로 캐릭터 성격을 메타로 표기, 소개글을 프롬프트와 별도로 노출(=creator_notes 개념).</li>
+  </ul>
+
+  <h3>1-4. 학술 연구 — 일관성을 위한 기법</h3>
+  <ul>
+    <li><b>Role prompting</b>: 작업 전에 페르소나를 먼저 주입(시스템 또는 few-shot 안에).</li>
+    <li><b>Few-shot 예시 대화</b>가 성격·말투 일관성에 가장 효과적(Character.AI와 동일 결론).</li>
+    <li><b>구조화된 role card</b>: PsyPlay 등은 Big-Five 성격 벡터를 JSON 카드로 만들어 명시적으로 주입.</li>
+    <li><b>메모리 검색</b>: 의미+감정 유사도로 과거를 끌어와 mood/성격 일관성 유지(장기 일관성은 LLM의 약점이라 <b>외부 상태로 보강</b> 필요).</li>
+    <li><b>ORPP</b>: 롤플레이 프롬프트 자체를 자기최적화(좋은 프롬프트 쌍을 few-shot으로 재사용).</li>
+  </ul>
+
+  <h3>1-5. "반복/캐릭터 붕괴(drift)" — 업계가 겪는 문제 &amp; 대응</h3>
+  <ul>
+    <li>증상: 같은 표현·말버릇·되묻기 루프("취조처럼" 느껴짐). 원인은 토큰 확률 + 좁은 메모리 + 정의에 박힌 반복 캐치프레이즈.</li>
+    <li>대응: ① 정의에 <b>반복 캐치프레이즈/비슷한 예시 도배 금지</b> ② 컨텍스트 짧게·핵심 앞으로 ③ 주제 전환 유도 ④ 런타임 "리셋"(문장구조·어휘 바꿔 재생성).</li>
+  </ul>
+</section>
+
+<!-- ───────────────────────── PART 2 ───────────────────────── -->
+<section>
+  <h2><span class="num">2</span> 공통 핵심 원칙 (앱 4곳이 공통으로 말하는 것)</h2>
+  <table>
+    <tr><th>#</th><th>원칙</th><th>한 줄 요지</th></tr>
+    <tr><td>1</td><td><b>예시 대화 &gt; 설명</b></td><td>few-shot 샘플 대사가 성격을 만든다. 라벨 나열은 약하다.</td></tr>
+    <tr><td>2</td><td><b>말투/화법이 핵심</b></td><td>"무엇을 아는가"보다 "어떻게 말하는가"가 캐릭터를 가른다.</td></tr>
+    <tr><td>3</td><td><b>행동으로 성격 표현</b></td><td>"화났다" ✕ → 행동·말버릇으로 보여주기.</td></tr>
+    <tr><td>4</td><td><b>필드 구조화</b></td><td>이름·성격·말투·배경·도입부·예시를 분리된 카드로.</td></tr>
+    <tr><td>5</td><td><b>중요 정보 앞쪽 + 끝에 재강조</b></td><td>system(앞) + post-history(끝)로 붕괴 방지.</td></tr>
+    <tr><td>6</td><td><b>응답 길이 다양화</b></td><td>짧은 한마디 ~ 몇 문장을 섞어 로봇틱함 회피.</td></tr>
+    <tr><td>7</td><td><b>구조화된 외부 메모리</b></td><td>"내가 한 주장/관계"를 상태로 들고 주입(LLM 장기기억 보강).</td></tr>
+    <tr><td>8</td><td><b>스타일과 페르소나 분리</b></td><td>제타식: 캐릭터(누구)와 전개방식(어떻게)을 따로 조절.</td></tr>
+  </table>
+</section>
+
+<!-- ───────────────────────── PART 3 ───────────────────────── -->
+<section>
+  <h2><span class="num">3</span> 현재 ASTRA 마피아 진단 (원칙 ↔ 코드 매핑)</h2>
+  <table>
+    <tr><th>원칙</th><th>현재 상태</th><th>판정</th></tr>
+    <tr><td>예시 대화(few-shot)</td><td>전혀 없음 — 공유 <code>SYSTEM_PROMPT</code> 한 덩이뿐 <span class="muted">(ai_players.py:35)</span></td><td class="bad">없음 ✕</td></tr>
+    <tr><td>말투/화법</td><td>성격 <b>1줄 × 8종</b>을 게임마다 랜덤 배정 <span class="muted">(mafia.py:45, 1064)</span>. 캐릭터별 말투/이름/예시 없음</td><td class="warn">빈약 △</td></tr>
+    <tr><td>필드 구조화</td><td>역할/클레임/조사 상태는 분리돼 있으나 <b>페르소나 필드는 단일 문자열</b> <span class="muted">(mafia.py:1589)</span></td><td class="warn">부분 △</td></tr>
+    <tr><td>구조화 외부 메모리</td><td><b>부분 존재</b>: <code>claimed_role</code>·<code>fabricated_investigations</code>·<code>investigations</code>. 단, 채팅 반응엔 raw 로그(최근 12줄)를 그대로 주입 <span class="muted">(mafia.py:1767)</span></td><td class="warn">부분 △</td></tr>
+    <tr><td>중요정보 앞/끝 재강조</td><td>컨텍스트를 한 문단으로 묶어 user 메시지로만 전달. post-history식 재강조 없음</td><td class="warn">부분 △</td></tr>
+    <tr><td>응답 길이 다양화</td><td>max_tokens 70 고정 + 줄바꿈 연타 처리 <span class="muted">(ai_players.py:195)</span> — 어느 정도 됨</td><td class="good">양호 ○</td></tr>
+    <tr><td>반복/드리프트 대응</td><td><b>잘 되어 있음</b>: 유사도 0.55 필터(ai_players.py:189) + avoid_text + 직전 3발언 회피(mafia.py:1592) + 핑퐁 차단(mafia.py:1711)</td><td class="good">우수 ◎</td></tr>
+    <tr><td>스타일/페르소나 분리</td><td>전략(거짓말/커밍아웃 = <code>_decide_ai_claim</code>)과 발언 생성은 분리됨. 단 "말투 스타일" 축은 없음</td><td class="warn">부분 △</td></tr>
+  </table>
+  <blockquote>요약: <b class="good">뼈대(생성/타이밍 분리, 서버측 전략 상태, 반복·핑퐁 차단)는 이미 업계 모범과 일치하고 견고함.</b> 비어 있는 건 딱 하나 — <b class="bad">"캐릭터다움"을 만드는 페르소나 레이어(예시 대화·고유 말투·캐릭터별 시스템 프롬프트)</b>.</blockquote>
+</section>
+
+<!-- ───────────────────────── PART 4 ───────────────────────── -->
+<section>
+  <h2><span class="num">4</span> 권장안 — 수정 vs 전면 교체</h2>
+  <h3>결론: <span class="good">전면 교체 ✕ · 페르소나 레이어만 증강 ◎</span></h3>
+  <p class="muted">현재 구조(스케줄러/제너레이터 분리, <code>_decide_ai_claim</code>의 거짓말·커밍아웃 전략, 유사도/핑퐁 차단)는 마피아라는 <b>게임 특수성</b>을 잘 담은 검증된 뼈대다. 전면 교체는 이 안정성을 버리는 리스크가 크다. 대신 <b>"페르소나"를 별도 모듈로 끼워넣어</b> 캐릭터다움만 끌어올린다.</p>
+
+  <h3>바꿀 것 / 둘 것</h3>
+  <table>
+    <tr><th>항목</th><th>조치</th></tr>
+    <tr><td>스케줄러(쿨다운·핑퐁·확률) <span class="muted">mafia.py:_handle_chat_message</span></td><td class="keep">그대로 유지 (KEEP)</td></tr>
+    <tr><td>전략 상태(claimed/fabricated/investigations) <span class="muted">_decide_ai_claim</span></td><td class="keep">그대로 유지 (KEEP)</td></tr>
+    <tr><td>반복/유사도 필터 <span class="muted">_word_overlap 0.55, avoid_text</span></td><td class="keep">유지 (KEEP)</td></tr>
+    <tr><td>8줄 성격 리스트 <span class="muted">AI_PERSONALITIES</span></td><td class="change">→ <b>캐릭터 카드 N종</b>으로 교체 (REPLACE-SMALL)</td></tr>
+    <tr><td>공유 <code>SYSTEM_PROMPT</code></td><td class="change">→ <b>공통 규칙 + 캐릭터별 페르소나 블록</b>으로 분리 (SPLIT)</td></tr>
+    <tr><td>raw chat_log 주입</td><td class="new">→ <b>구조화 대화 메모리</b> 요약을 함께 주입 (ADD)</td></tr>
+    <tr><td>(신규) post-history 재강조</td><td class="new">컨텍스트 끝에 "넌 OO다, OO말투로" 한 줄 못박기 (ADD)</td></tr>
+  </table>
+
+  <h3>구체 설계 — "마피아용 경량 캐릭터 카드"</h3>
+  <p class="muted">RP앱 카드를 마피아에 맞게 <b>다이어트</b>한다(채널에 여러 AI가 동시에 떠들고, gpt-4o-mini·70토큰 제약 → 카드도 짧아야 함).</p>
+<pre>persona = {
+  "name": "스텔라",
+  "voice": "반말, 'ㅋㅋ' 자주, 문장 짧게 툭툭",      # 말투(가장 중요)
+  "trait": "감정적 의심꾼 — 직감 먼저, 근거는 나중",   # 성격 1축
+  "quirk": "확신 들면 이름 부르며 몰아붙임",          # 행동 버릇
+  "examples": [                                       # few-shot 2~3개(핵심!)
+     "님 아까부터 말 돌리는데? 수상함 ㅋㅋ",
+     "아 몰라 그냥 느낌이 쟤야",
+  ],
+}</pre>
+  <ul>
+    <li><b>전략은 페르소나에서 분리.</b> 거짓말 여부·조사 클레임은 기존 <code>_decide_ai_claim</code>이 담당하고, 카드는 <b>말투/성격</b>만 담당 → 같은 카드가 마피아든 시민이든 자연스럽게 굴러간다.</li>
+    <li>프롬프트 합성: <code>[공통 규칙]</code> + <code>[카드: 이름·말투·예시]</code> + <code>[게임 상황(_ai_context_line)]</code> + <code>[끝 재강조 한 줄]</code>.</li>
+    <li><b>구조화 대화 메모리</b>(신규 필드): <code>{내_클레임, 내가_의심하는_사람, 나를_의심한_사람}</code> 를 갱신해 raw 로그 대신/함께 주입 → 되묻기 루프·말 바뀜을 근본적으로 감소(= bastoscostadavi 방식).</li>
+    <li>카드 수는 8→15+로 늘리고 이름·말투를 전부 다르게(겹치면 "캐릭터다움"이 죽음).</li>
+  </ul>
+
+  <h3>마피아 특수 고려 (일반 RP와 다른 점)</h3>
+  <ul>
+    <li>RP앱은 1:1(유저↔캐릭터)이지만 마피아는 <b>다수 AI가 한 채널</b> → 카드는 짧게, 말투를 <b>서로 확실히 다르게</b> 해야 구분된다.</li>
+    <li>RP앱은 "몰입·서사"가 목표지만 마피아는 <b>추리 진행</b>이 목표 → 페르소나가 정보 전달(조사결과 등)을 방해하면 안 됨. 그래서 전략층 분리가 중요.</li>
+    <li>토큰 예산이 작음(70) → 32K 정의 같은 건 불가. <b>few-shot 2~3줄로 압축</b>하고, 중요 규칙은 끝에 재강조.</li>
+  </ul>
+
+  <h3>단계 제안</h3>
+  <ul>
+    <li><b>1단계</b>(작음·고효과): 캐릭터 카드 N종 + 프롬프트 분리(공통/페르소나/끝강조). → 체감 "캐릭터다움" 즉시 상승.</li>
+    <li><b>2단계</b>: 구조화 대화 메모리 필드 추가 → 일관성·반복 추가 개선.</li>
+    <li><b>3단계</b>(선택): "스타일 축"(공격적/수다/과묵) 슬라이더화, 카드별 반응확률·말 길이 차등.</li>
+  </ul>
+</section>
+
+<!-- ───────────────────────── PART 5 ───────────────────────── -->
+<section>
+  <h2><span class="num">5</span> 마피아 특유의 추리·기만 행동 설계 (게임이 되게 하는 핵심)</h2>
+  <p class="muted">페르소나(말투)만으로는 "캐릭터"는 되지만 "플레이어"는 안 된다. 아래는 실제로 게임이 굴러가게 하는 행동 요구사항과, 현재 코드에 어떻게 반영할지다.</p>
+  <table>
+    <tr><th>요구사항</th><th>현재 상태</th><th>설계 반영</th></tr>
+    <tr>
+      <td><b>단타 입력 이해</b><br><span class="muted">사람이 짧게 끊어 여러 줄</span></td>
+      <td>1초 디바운스(mafia.py:1693) + "연속 같은 이름 = 한 말로 합쳐 이해" 프롬프트 안내</td>
+      <td class="new">구조화 메모리에 <b>burst를 한 "발언 단위"로</b> 저장(조각마다 따로 추리 X). 디바운스 윈도우를 약간 늘려 끝까지 모은 뒤 1회 판단.</td>
+    </tr>
+    <tr>
+      <td><b>단타 출력(사람처럼)</b></td>
+      <td>여러 줄 응답을 0.3~0.9s 간격 분할 전송(ai_players.py:195)</td>
+      <td class="change">카드별 <b>단타 성향 차등</b> — 감정형·트롤은 더 자주 끊어 치고, 분석가는 한 줄로. (말투 카드에 <code>burst: high/low</code> 축 추가)</td>
+    </tr>
+    <tr>
+      <td><b>봇끼리도 서로 추리</b></td>
+      <td>AI 잡담 40% 확률 반응 + 핑퐁 3연속 차단(mafia.py:1711)</td>
+      <td class="change">다른 봇의 발언도 <b>'증거'로 메모리에 누적</b>. 핑퐁은 "같은 말 왕복"만 끊고, <b>새 정보/주제로 진전되면 카운트 리셋</b>해 추리 토론은 계속되게.</td>
+    </tr>
+    <tr>
+      <td><b>본인 제외 전체 대화 읽고 추리</b></td>
+      <td>chat_log 40줄 보관 / 반응 시 최근 12줄만 주입(mafia.py:1767)</td>
+      <td class="new"><b>낮 1회분 전체 transcript + 구조화 요약</b> 주입. 본인 발언은 "내가 한 말"로 따로 표시해 자기 말에 낚이지 않게. (단순 길이↑가 아니라 <b>요약 보드</b>로 압축 — 토큰 절약)</td>
+    </tr>
+    <tr>
+      <td><b>역할 기반 기만</b><br><span class="muted">마피아는 봇 상대로도 속임</span></td>
+      <td><code>_decide_ai_claim</code>이 거짓 클레임·조작 조사결과를 정하고 일관 유지(fabricated_investigations)</td>
+      <td class="keep">구조 유지(KEEP). <b>페르소나=말투 / 전략=기만</b> 분리 원칙 그대로 → 마피아 카드가 시민 행세를 해도 말투는 유지, 거짓은 전략층이 책임. 같은 거짓은 계속 우김.</td>
+    </tr>
+    <tr>
+      <td><b class="warn">클레임 충돌 → 적극 심문</b><br><span class="muted">경찰 vs 경찰: "누구 조사했어?"</span></td>
+      <td>충돌을 <b>수동 인지</b>만(conflict_line) + 경찰 자처 시 구체 답변 요구(police_demand)</td>
+      <td class="new"><b>핵심 추가.</b> 같은 직업 클레임이 새로 등장하면 ① 스케줄러가 <b>그 화자를 우선 반응 대상</b>으로 라우팅 ② 생성 프롬프트가 <b>구체 심문</b> 유도: "너도 경찰이라고? 그럼 누구 조사했고 결과 뭐였는데?" + <b>본인 주장과의 모순 추궁</b>. 진짜 경찰이면 진짜 기록으로, 가짜면 지어낸 기록으로 맞받아치게.</td>
+    </tr>
+    <tr>
+      <td><b>강약조절(intensity)</b></td>
+      <td>전역/AI별 쿨다운·확률 + 성격 1줄</td>
+      <td class="new">상황 가중으로 <b>밀당</b>: <span class="muted">본인이 몰릴 때·직접 지목당할 때·강한 증거 보유 시 → 강하게 / 무관할 때 → 약하게·관망.</span> 카드별 <b>기본 공격성</b> + 상황 보정값을 컨텍스트에 한 줄로 주입.</td>
+    </tr>
+  </table>
+
+  <h3>클레임 충돌 심문 — 동작 흐름(설계)</h3>
+<pre>새 메시지: "나 경찰인데 OO 조사했더니 시민이던데"
+  └ 스케줄러: 같은 직업(경찰)을 이미 자처한 AI 탐지
+        → ping-pong/쿨다운보다 우선해서 그 AI를 reactor로 선택
+  └ 메모리: claims_board[화자] = {role:"경찰", said:"OO→시민"}
+        → 내 claims_board[나]={role:"경찰"} 와 충돌 플래그
+  └ 생성 컨텍스트(끝 재강조):
+     "상대도 '경찰'을 자처했고 너와 충돌한다. 회피 말고
+      ①상대에게 조사 대상·결과를 캐묻고 ②네 기록과의 모순을 짚어라.
+      (너=진짜경찰이면 실제기록 / 가짜면 지어낸 기록으로 일관되게)"</pre>
+
+  <h3>구조화 메모리 = "추리 보드"(신규 핵심 필드)</h3>
+  <ul>
+    <li>raw 로그 대신/병행으로 <b>게임 단위 보드</b>를 유지·요약 주입:</li>
+  </ul>
+<pre>claims_board   = { 스텔라:"경찰(주장)", 민혁:"의사(주장)", … }   # 누가 뭘 자처했나
+suspicion_board= { 나→료: "말 돌림", 카이→나: "조용하다고 의심" }  # 누가 누구를 왜
+fact_log       = [ "1일밤 지우 사망", "지우=시민(공개)" ]          # 확정 사실
+my_state       = { 진짜역할, 클레임, (마피아면)지어낸조사 }        # 본인 전략 상태</pre>
+  <ul>
+    <li>이 보드는 <b>모든 AI가 공유해서 읽되</b>(본인 제외 전체 발언 반영), <code>my_state</code>만 본인 것 → "전체를 읽고 추리하되 내 거짓은 내가 안다"가 자연히 성립.</li>
+    <li>되묻기 루프·말 바뀜이 줄고(이미 보드에 있는 건 다시 안 물음), 충돌 감지·강약조절의 입력으로도 재사용.</li>
+  </ul>
+  <blockquote>정리: §4의 <b>경량 캐릭터 카드</b>(말투) + <b>이번 §5의 추리 보드·충돌 심문·강약조절</b>(행동)이 합쳐져야 "캐릭터다움 + 게임다움"이 동시에 선다. 둘 다 <b>기존 뼈대 위에 얹는</b> 증강이라 전면 교체는 여전히 불필요.</blockquote>
+</section>
+
+<section class="src">
+  <h2><span class="num">★</span> 출처</h2>
+  <ul>
+    <li><a href="https://book.character.ai/character-guide/character-attributes/definition">Character.AI — Definition (공식 가이드)</a></li>
+    <li><a href="https://github.com/malfoyslastname/character-card-spec-v2/blob/main/spec_v2.md">Character Card Spec V2 (SillyTavern 표준)</a></li>
+    <li><a href="https://www.roborhythms.com/character-definition-format-for-character-ai/">Robo Rhythms — Character Definition Format (2026)</a></li>
+    <li><a href="https://www.roborhythms.com/stop-character-ai-from-repeating/">Robo Rhythms — Stop Character.AI Repeating</a></li>
+    <li><a href="https://namu.wiki/w/zeta(%EC%95%B1)">나무위키 — zeta(앱)</a> · <a href="https://aimatters.co.kr/ai-tool/ai-tool-db/10778/">AI매터스 — 제타 소개</a></li>
+    <li><a href="https://aclanthology.org/2025.emnlp-main.1453.pdf">ORPP: Self-Optimizing Role-playing Prompts (EMNLP 2025)</a></li>
+    <li><a href="https://arxiv.org/pdf/2511.00222">Consistently Simulating Human Personas with Multi-Turn RL</a></li>
+    <li><a href="https://github.com/niveck/LLMafia">niveck/LLMafia</a> · <a href="https://github.com/bastoscostadavi/llm-mafia-game">bastoscostadavi/llm-mafia-game</a> (지난 조사)</li>
+  </ul>
+</section>
+
+<p class="foot">ASTRA · 마피아 AI 페르소나 자료조사 &amp; 개선안 — 결론: 뼈대 유지, 페르소나 레이어만 증강</p>
+</div></body></html>

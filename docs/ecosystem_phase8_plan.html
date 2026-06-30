@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 생태계 Phase 8 — 효과연결·시즌·도감보상·밸런스·콘텐츠·일일퀘</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;--muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--gold:#fbbf24;--violet:#9b8cff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);color:var(--txt);font:14px/1.6 'Segoe UI',system-ui,sans-serif;padding:30px 16px 100px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 4px}.h1c{color:var(--cyan)}.lead{color:var(--muted);margin:0 0 22px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:17px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 9px}
+  h3{font-size:14px;margin:14px 0 6px;color:var(--gold)}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff;font-size:12.5px}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .chk{list-style:none;padding-left:0}.chk li{display:flex;gap:9px;padding:5px 0;border-bottom:1px dashed #18233d}.chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:16px;height:16px;border:2px solid var(--cyan);border-radius:5px;margin-top:3px}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
+</style></head>
+<body><div class="wrap">
+<h1>🪐 ASTRA · <span class="h1c">생태계 Phase 8</span> — 마감 & 확장</h1>
+<p class="lead">미연결 효과(포획망·부화기·펫 능력) 연결 + 시즌·도감 보상 + 밸런스 최종 + 콘텐츠 추가 + 일일퀘 확장. 구상 후 제작.</p>
+
+<section>
+  <h2><span class="num">1</span> 미연결 효과 연결</h2>
+  <h3>🕸️ 포획망 (catch_net)</h3>
+  <ul>
+    <li>전설 등급에 <b>포획 성공률 50%</b> 도입(빗나가면 도주). <b>포획망 보유 시 자동 소모 → 100% 확정.</b></li>
+    <li>고급포획망(신규 레시피)은 더 강력(추후) — 일단 일반 포획망 = 전설 확정.</li>
+  </ul>
+  <h3>🥚 알 + 부화기 (incubator)</h3>
+  <ul>
+    <li><code>/뽑기 알</code> → 이제 <b>알 아이템</b> 지급(거래 가능). <code>/펫 부화</code>로 알 소모 → 펫 획득(공통85/희귀13/전설2).</li>
+    <li><b>부화기 보유 시 부화에 같이 소모 → 등급 상향</b>(공통60/희귀30/전설10).</li>
+  </ul>
+  <h3>🐾 펫 능력</h3>
+  <ul>
+    <li><b>catch_boost</b>: 활성 펫이면 포획 시 재료 +1 & 보너스 포인트 +20%.</li>
+    <li><b>auto_gather</b>: <code>/펫 보상</code> (하루 1회) — 펫 레벨 비례 재료 지급.</li>
+    <li><b>battle</b>: 배틀 공식에 이미 반영(스탯).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">2</span> 시즌 시스템</h2>
+  <ul>
+    <li>시즌 = 월 단위(<code>YYYY-MM</code>). 활동마다 <b>시즌 점수</b> 적립: 포획 +1 · 수확 +3 · 배틀승 +5 · 제작 +2.</li>
+    <li><code>/시즌</code> — 이번 달 점수 리더보드(상위 10). 월이 바뀌면 점수는 자연 초기화(시즌ID로 분리).</li>
+    <li><b>월말 자동 정산</b>(자정 루프): 직전 달 상위 3명 → <b>10,000 / 5,000 / 3,000 P</b> + 공지. (daily_quest 자정 패턴 재활용)</li>
+    <li>DB <code>eco_season(guild_id, user_id, season_id, score)</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">3</span> 도감 보상 (마일스톤)</h2>
+  <table><tr><th>수집 종 수</th><th>보상</th></tr>
+    <tr><td>5종</td><td>+500 P</td></tr><tr><td>10종</td><td>+2,000 P</td></tr>
+    <tr><td>15종</td><td>+5,000 P</td></tr><tr><td>전체(17종)</td><td>+15,000 P</td></tr></table>
+  <p class="muted"><code>/채집 보상</code> 으로 달성한 마일스톤 수령(중복 불가, 누적 claim 저장 <code>eco_skills 'dex_claimed'</code>).</p>
+</section>
+
+<section>
+  <h2><span class="num">4</span> 콘텐츠 추가</h2>
+  <h3>생명체 +7 (총 17종)</h3>
+  <table><tr><th>등급</th><th>추가</th></tr>
+    <tr><td>일반</td><td>🐇 광자토끼 · 🐍 자기장뱀</td></tr>
+    <tr><td>고급</td><td>🐬 플라즈마돌고래 · 🕷️ 중력거미</td></tr>
+    <tr><td>희귀</td><td>🦉 펄사올빼미</td></tr>
+    <tr><td>영웅</td><td>🐯 퀘이사호랑이</td></tr>
+    <tr><td>전설</td><td>🌌 차원고래</td></tr></table>
+  <h3>씨앗 +2 (총 6)</h3>
+  <table><tr><th>씨앗</th><th>가격</th><th>음성</th><th>Lv</th><th>수확</th></tr>
+    <tr><td>운석선인장</td><td>800P</td><td>4h</td><td>4</td><td>×2</td></tr>
+    <tr><td>은하장미</td><td>2,000P</td><td>8h</td><td>8</td><td>×1</td></tr></table>
+  <h3>레시피 +2 · 펫 +2</h3>
+  <ul>
+    <li>🥗 우주샐러드(food): 은하장미+별사과 → 펫 EXP 200 & 친밀도 5 (요리Lv6)</li>
+    <li>💪 강화비료(item): 외계포자5+성운정수1 (요리Lv5)</li>
+    <li>펫: 🐱 성운고양이(고급·catch_boost) · 🦉 펄사올빼미(영웅·battle)</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">5</span> 밸런스 최종 수치</h2>
+  <table><tr><th>항목</th><th>값</th></tr>
+    <tr><td>스폰 확률 / 쿨다운</td><td>6% / 채널당 120초</td></tr>
+    <tr><td>전설 포획 성공률</td><td>50% (포획망=100%)</td></tr>
+    <tr><td>음성 성장 시간</td><td>1.5 / 3 / 4 / 6 / 8 / 12h</td></tr>
+    <tr><td>가챠 가격</td><td>생명체 300 · 알 800 · 씨앗 500</td></tr>
+    <tr><td>첫포획 보너스</td><td>50 / 150 / 400 / 1000 / 3000</td></tr>
+    <tr><td>배틀 일일캡</td><td>20회</td></tr>
+    <tr><td>auto_gather 일일</td><td>펫Lv×2 재료 (1회/일)</td></tr></table>
+</section>
+
+<section>
+  <h2><span class="num">6</span> 일일퀘스트 추가 (+ 훅)</h2>
+  <table><tr><th>퀘스트</th><th>action</th><th>목표</th><th>보상</th></tr>
+    <tr><td>⚔️ 검투사 — 배틀 1승</td><td>battle_win</td><td>1</td><td>500</td></tr>
+    <tr><td>🍳 요리사 — 요리 2번</td><td>cook</td><td>2</td><td>400</td></tr>
+    <tr><td>🐾 집사 — 펫 먹이 3번</td><td>pet_feed</td><td>3</td><td>400</td></tr></table>
+  <p class="muted">훅: 배틀 승리→<code>record_action("battle_win")</code> · 요리 제작→<code>cook</code> · 펫 먹이→<code>pet_feed</code>.</p>
+</section>
+
+<section>
+  <h2><span class="num">7</span> 구현 체크리스트</h2>
+  <ul class="chk">
+    <li><span class="box"></span>eco_data: 생명체+7 / 씨앗+2 / 레시피+2 / 펫+2</li>
+    <li><span class="box"></span>DB: eco_season 테이블 추가</li>
+    <li><span class="box"></span>eco_db: 시즌 점수·리더보드, 도감 claim, 알/부화 헬퍼</li>
+    <li><span class="box"></span>포획망(전설 50%+자동소모) + 펫 catch_boost 보너스 — eco_catch</li>
+    <li><span class="box"></span>알→알아이템, /펫 부화(+부화기 상향), /펫 보상(auto_gather) — eco_pet</li>
+    <li><span class="box"></span>/채집 보상(도감 마일스톤) — eco_catch</li>
+    <li><span class="box"></span>/시즌 + 월말 자동 정산(자정 루프) + 활동 점수 훅</li>
+    <li><span class="box"></span>일일퀘 3종 추가 + 배틀/요리/펫 훅</li>
+    <li><span class="box"></span>컴파일 + 실DB 테스트 + 커밋</li>
+  </ul>
+</section>
+<p class="foot">ASTRA · Ecosystem Phase 8 · 구상 완료 → 바로 제작</p>
+</div></body></html>

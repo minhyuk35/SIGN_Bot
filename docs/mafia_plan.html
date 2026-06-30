@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 마피아 게임 설계 & 구현 체크리스트</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --panel:#121829; --panel2:#0e1422; --line:#1f2a44;
+    --txt:#e6edf7; --muted:#9fb0cc; --cyan:#22d3ee; --green:#22c55e;
+    --red:#ef4444; --gold:#fbbf24; --violet:#9b8cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%, #16203a 0%, var(--bg) 60%);
+       color:var(--txt);font:15px/1.65 'Segoe UI',system-ui,-apple-system,sans-serif;padding:32px 16px 80px}
+  .wrap{max-width:920px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:.5px}
+  h1 .sub{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 28px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:20px 22px;margin:0 0 18px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  h2 .num{color:#0b0f1a;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;
+          padding:1px 8px}
+  table{width:100%;border-collapse:collapse;margin:6px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff}
+  ul{margin:6px 0;padding-left:20px}
+  li{margin:3px 0}
+  .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600}
+  .maf{background:rgba(239,68,68,.15);color:#ff9a9a;border:1px solid #5a2330}
+  .town{background:rgba(34,197,94,.15);color:#9af0b6;border:1px solid #1f5236}
+  .muted{color:var(--muted)}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,'Courier New',monospace;white-space:pre;color:#cfe9ff;overflow:auto;font-size:13px}
+  .chk{list-style:none;padding-left:0}
+  .chk li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:18px;height:18px;border:2px solid var(--cyan);border-radius:5px;margin-top:3px}
+  .done .box{background:var(--green);border-color:var(--green);position:relative}
+  .done .box::after{content:"✓";color:#06210f;font-weight:800;font-size:13px;position:absolute;left:3px;top:-3px}
+  .done .t{color:var(--muted);text-decoration:line-through}
+  .step{font-weight:600}
+  .step .t2{display:block;color:var(--muted);font-weight:400;font-size:13.5px}
+  .foot{color:var(--muted);font-size:13px;margin-top:24px;text-align:center}
+  .kv{color:var(--muted)} .kv b{color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎭 ASTRA · <span class="sub">마피아 게임</span> 설계 & 구현 체크리스트</h1>
+  <p class="lead">DM 기반 밤 진행 · 공개 채널 낮 진행 · 포인트 베팅 / 이긴 팀 분배. 아래 <b>구현 체크리스트</b> 순서대로 순차 구현합니다.</p>
+
+  <section>
+    <h2><span class="num">0</span> 개요 & 기본 규칙</h2>
+    <ul>
+      <li><span class="kv"><b>공개 채널</b></span>: <code>1232559996458242059</code> — "밤이 되었습니다", 사망 발표, 낮 투표 등 공통 진행</li>
+      <li><span class="kv"><b>개인 진행</b></span>: 각자 <b>DM</b>으로 직업 + <b>번호가 매겨진 참가자 명단</b>을 받고, <b>이모지(1️⃣2️⃣3️⃣…)</b> 반응으로 대상 선택</li>
+      <li><span class="kv"><b>인원</b></span>: 최소 <b>5명</b> ~ 최대 <b>10명</b> (이모지 1️⃣~🔟로 깔끔하게 선택)</li>
+      <li><span class="kv"><b>명령어</b></span>: <code>/마피아 시작 [베팅]</code> (모집 개시) · <code>/마피아 현황</code> (진행 상황)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">1</span> 직업 (기본 4종)</h2>
+    <table>
+      <tr><th>직업</th><th>진영</th><th>밤 능력</th></tr>
+      <tr><td>🔪 마피아</td><td><span class="pill maf">마피아</span></td><td>동료와 함께 한 명을 지목해 제거</td></tr>
+      <tr><td>🩺 의사</td><td><span class="pill town">시민</span></td><td>한 명을 보호 — 마피아 공격을 막음(자기 자신 가능)</td></tr>
+      <tr><td>🔍 경찰</td><td><span class="pill town">시민</span></td><td>한 명을 조사 — 마피아 여부 확인(결과 DM)</td></tr>
+      <tr><td>👤 시민</td><td><span class="pill town">시민</span></td><td>능력 없음 — 낮 투표로 추리</td></tr>
+    </table>
+    <p class="kv"><b>인원별 분배</b></p>
+    <table>
+      <tr><th>인원</th><th>🔪 마피아</th><th>🩺 의사</th><th>🔍 경찰</th><th>👤 시민</th></tr>
+      <tr><td>5</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+      <tr><td>6</td><td>1</td><td>1</td><td>1</td><td>3</td></tr>
+      <tr><td>7</td><td>2</td><td>1</td><td>1</td><td>3</td></tr>
+      <tr><td>8</td><td>2</td><td>1</td><td>1</td><td>4</td></tr>
+      <tr><td>9</td><td>2</td><td>1</td><td>1</td><td>5</td></tr>
+      <tr><td>10</td><td>3</td><td>1</td><td>1</td><td>5</td></tr>
+    </table>
+    <p class="muted">마피아 수: 6명 이하 → 1, 7~9명 → 2, 10명 → 3</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span> 베팅 & 정산</h2>
+    <ul>
+      <li>호스트가 <code>/마피아 시작 [베팅]</code>으로 <b>1인 베팅액</b> 설정 (<code>100 ~ 50,000</code>)</li>
+      <li>참가자 <b>전원이 같은 금액</b>을 입장료로 베팅 → 참가 시 차감. <b>팟 = 베팅 × 인원</b></li>
+      <li><b>이긴 진영</b>이 팟을 <b>인원수로 나눠</b> 가짐 → <b>1인당 = 팟 ÷ 이긴 진영 인원</b><br>
+          <span class="muted">→ 소수인 마피아가 이기면 1인당 대박 / 다수인 시민이 이기면 골고루 (리스크·리워드)</span></li>
+      <li>이긴 진영은 <b>죽었어도 팀 승리면 분배 대상</b> (진영 승리 기준)</li>
+      <li>지급은 <code>credit_points_once</code>(게임별 멱등키)로 <b>중복 지급 차단</b></li>
+      <li>인원 미달 취소 / 호스트 취소 시 <b>전원 환불</b></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span> 게임 흐름</h2>
+    <div class="term">[모집]   /마피아 시작 → 채널에 모집 임베드 + [참가][시작][취소]
+          (2분, 또는 호스트가 시작. 최소 5명 미달이면 자동 취소·환불)
+   │
+[직업배정] 역할 셔플 → 각자 DM: 직업 + 번호 명단(마피아는 동료 공개)
+   │
+ ┌────────────── 반복 ──────────────┐
+ │ 🌙 [밤] (60s)  채널 "밤이 되었습니다"        │
+ │    · 마피아 DM → 제거 대상 이모지 선택        │
+ │    · 의사 DM   → 보호 대상 이모지 선택        │
+ │    · 경찰 DM   → 조사 대상 → 결과 DM          │
+ │    · 정산: 보호 안 된 대상 사망               │
+ │                                              │
+ │ ☀️ [낮]        채널에 밤 결과 발표            │
+ │    · 승리 판정 (충족 시 종료)                 │
+ │    · 투표(90s): 채널에 생존자 번호 명단        │
+ │      + 이모지 반응 투표 → 최다 득표 처형       │
+ │      (동점 → 처형 없음)                       │
+ │    · 승리 판정 (충족 시 종료)                 │
+ └──────────────────────────────────┘
+   │
+[정산]   이긴 진영 발표 + 전원 직업 공개 + 팟 분배 지급</div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span> 승리 조건 (밤·낮 각 정산 후 판정)</h2>
+    <ul>
+      <li><span class="pill town">시민 승리</span> 마피아가 <b>전멸</b></li>
+      <li><span class="pill maf">마피아 승리</span> 생존 마피아 수 ≥ 생존 시민 수</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span> DM · 이모지 조작 방식</h2>
+    <ul>
+      <li>번호 이모지: <code>1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣8️⃣9️⃣🔟</code></li>
+      <li>밤 능력: 대상 후보를 번호로 나열한 DM에 봇이 반응을 달아두고, 플레이어가 해당 번호에 반응 → <code>bot.wait_for("raw_reaction_add")</code>로 수집 (60초)</li>
+      <li>마피아 다수: 각자 지목 후 <b>최다 득표 대상</b> 제거 (동점 무작위, 미선택 시 무작위)</li>
+      <li>낮 투표: 공개 채널 메시지에 번호 반응 → 시간 종료 후 <b>생존 참가자 반응만</b> 집계</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span> 예외 처리</h2>
+    <ul>
+      <li>DM이 막힌 유저는 <b>참가 불가</b> (참가 시 테스트 DM 발송, 실패하면 거절 안내)</li>
+      <li>밤에 능력자가 이미 사망 → 해당 능력 스킵</li>
+      <li>봇 재시작 시 진행 중 게임은 메모리에서 소실됨(공지) — 단일 게임/길드 기준</li>
+      <li>최대 라운드 가드(무한 루프 방지)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span> 구현 체크리스트 <span class="muted" style="font-size:13px">(이 순서대로 구현)</span></h2>
+    <ul class="chk">
+      <li class="done"><span class="box"></span><span class="step">① 설정 & 코그 스켈레톤<span class="t2"><code>MAFIA_CHANNEL_ID</code> 추가, <code>cogs/mafia.py</code> 생성(상태 모델 <code>MafiaGame/Player</code>, 상수, 코그 등록)</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">② 모집 단계<span class="t2"><code>/마피아 시작 [베팅]</code> → 채널 모집 임베드 + [참가][시작][취소], 참가 시 베팅 차감 + DM 가능 검증, 타이머/최소인원</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">③ 직업 배정 & 역할/명단 DM<span class="t2">역할 셔플, 각자 DM(직업·번호 명단·동료 마피아 공개)</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">④ 밤 페이즈<span class="t2">채널 공지 + 마피아/의사/경찰 DM 이모지 선택 동시 수집(<code>wait_for</code>) + 경찰 결과 DM</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">⑤ 밤 정산 → 낮 전환<span class="t2">보호 판정·사망 처리, 채널 결과 발표</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">⑥ 낮 투표<span class="t2">채널 공개 번호 명단 + 이모지 반응 투표 집계 + 처형(동점 무처형)</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">⑦ 승리 판정 & 메인 루프<span class="t2">밤/낮 후 판정, 종료까지 반복(라운드 가드)</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">⑧ 정산 & 결과 발표<span class="t2">이긴 진영 분배(<code>credit_points_once</code>), 전원 직업 공개 임베드</span></span></li>
+      <li class="done"><span class="box"></span><span class="step">⑨ 예외처리 & <code>/마피아 현황</code> + 코그 등록·컴파일 점검<span class="t2">DM실패·이탈·타임아웃·환불, <code>__init__.py</code>/<code>cog_manager.py</code> 등록, <code>py_compile</code></span></span></li>
+    </ul>
+  </section>
+
+  <p class="foot">ASTRA · Mafia design v1 · 작성 2026-06-15</p>
+</div>
+</body>
+</html>

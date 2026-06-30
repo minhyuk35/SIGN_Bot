@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 마피아 다중 게임 & 임시채널 — 구현 계획 v2</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;
+        --muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--gold:#fbbf24;--violet:#9b8cff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);
+       color:var(--txt);font:15px/1.65 'Segoe UI',system-ui,sans-serif;padding:30px 16px 90px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 4px}.h1c{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 26px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 8px}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff;font-size:13px}
+  ul{margin:6px 0;padding-left:20px}li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,monospace;white-space:pre;color:#cfe9ff;overflow-x:auto;font-size:13px;line-height:1.6}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .add{background:rgba(34,197,94,.15);color:#9af0b6;border:1px solid #1f5236}
+  .mod{background:rgba(34,211,238,.12);color:#9ae8f7;border:1px solid #1a3d44}
+  .keep{background:rgba(155,140,255,.12);color:#c4bcff;border:1px solid #33296a}
+  .warn{background:rgba(239,68,68,.13);color:#ff9a9a;border:1px solid #5a2330}
+  .chk{list-style:none;padding-left:0}
+  .chk li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--cyan);border-radius:5px;margin-top:3px}
+  .foot{color:var(--muted);font-size:13px;margin-top:24px;text-align:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#0c1322}
+  .card h3{margin:0 0 6px;font-size:14px;color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎭 ASTRA · <span class="h1c">마피아 다중 게임 &amp; 임시채널</span> — 구현 계획 v2</h1>
+  <p class="lead">서버당 여러 게임 동시 진행 · 방마다 전용 채널+역할 · <b>방장은 DM으로 시작/취소</b> · 공개 버튼은 [참가]만.</p>
+
+  <!-- ── 버튼 분리 ── -->
+  <section>
+    <h2><span class="num">A</span> 버튼 분리 — 공개 vs 방장 DM</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>📢 공개 채널 모집 패널</h3>
+        <ul style="margin:0;padding-left:16px">
+          <li>버튼: <b>[🎭 참가]</b> 1개만</li>
+          <li>누구나 볼 수 있음</li>
+          <li>시작·취소 버튼 없음</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>📩 방장 DM 제어 패널</h3>
+        <ul style="margin:0;padding-left:16px">
+          <li>버튼: <b>[▶️ 게임 시작]</b> + <b>[✖️ 게임 취소]</b></li>
+          <li>방장 DM에만 전송</li>
+          <li>인원 현황 실시간 업데이트</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:10px">※ DM 버튼 클릭도 일반 interaction으로 처리됨. <code>interaction.user.id == game.host_id</code> 로 방장 확인.</p>
+  </section>
+
+  <!-- ── DM 패널 내용 ── -->
+  <section>
+    <h2><span class="num">B</span> 방장 DM 제어 패널 상세</h2>
+    <div class="term">🎭 마피아 N번방 — 방장 제어판
+━━━━━━━━━━━━━━━━━━━━━━━
+채널  : #마피아-N번방
+베팅  : 1,000 포인트
+인원  : 3명 / 최소 5명
+
+참가자
+  1. Alice
+  2. Bob
+  3. Charlie
+
+[ ▶️ 게임 시작 ]  [ ✖️ 게임 취소 ]</div>
+    <ul>
+      <li>게임 시작 시 DM 전송 → <code>host_dm_msg</code> 로 저장</li>
+      <li>참가자가 참가/퇴장할 때마다 <code>host_dm_msg.edit()</code> 로 인원 갱신</li>
+      <li>[▶️ 게임 시작]: 최소 인원 충족 확인 후 게임 진행</li>
+      <li>[✖️ 게임 취소]: 즉시 취소 → 채널·역할 삭제 + 참가자 역할 회수 + 포인트 전원 환불 + DM 패널 비활성화</li>
+    </ul>
+  </section>
+
+  <!-- ── 취소 처리 상세 ── -->
+  <section>
+    <h2><span class="num">C</span> 게임 취소 처리 — 정리 순서</h2>
+    <div class="term">_cancel_game(game, reason)
+  ├ game.finished = True
+  ├ for player in game.players.values():
+  │     await player.member.remove_roles(game.temp_role)   ← 임시 역할 전원 회수
+  │     await asyncio.to_thread(add_user_points, ..., game.bet)  ← 포인트 환불
+  ├ await game.temp_channel.delete()                        ← 채널 폭파
+  ├ await game.temp_role.delete()                           ← 역할 삭제
+  ├ _free_room(game.guild_id, game.room_number)             ← 방 번호 반납
+  ├ _games.pop(game.game_id)                               ← 메모리 정리
+  ├ 모집 패널 메시지 edit → "❌ 취소됨" (버튼 비활성화)
+  └ host_dm_msg edit → "취소되었습니다" (버튼 비활성화)</div>
+    <p class="muted">※ <code>remove_roles</code>는 역할을 삭제하기 전에 호출해야 함. 역할이 이미 삭제되면 회수 불필요 — 단, Discord는 역할 삭제 시 자동으로 모든 멤버에서 제거하므로 <code>role.delete()</code>만 해도 역할 회수는 됨. 단 DM 안내를 위해 멤버 목록 순회는 필요.</p>
+  </section>
+
+  <!-- ── 다중 게임 구조 ── -->
+  <section>
+    <h2><span class="num">D</span> 다중 게임 — 데이터 구조</h2>
+    <div class="term">class Mafia(commands.Cog):
+    _games:     dict[str, MafiaGame]      # game_id → MafiaGame
+    _room_nums: dict[int, set[int]]       # guild_id → 사용 중인 방 번호 집합
+
+@dataclass
+class MafiaGame:
+    guild_id:     int
+    channel:      discord.TextChannel          # 공개 모집 채널 (MAFIA_CHANNEL_ID)
+    host_id:      int
+    bet:          int
+    game_id:      str
+    room_number:  int                          # ← 신규
+    temp_channel: discord.TextChannel | None   # ← 신규
+    temp_role:    discord.Role | None          # ← 신규
+    host_dm_msg:  discord.Message | None       # ← 신규 (DM 제어 패널)
+    players:      dict[int, Player]
+    recruit_message: discord.Message | None    # 공개 채널 모집 패널
+    ...</div>
+  </section>
+
+  <!-- ── View 구조 ── -->
+  <section>
+    <h2><span class="num">E</span> View 구조</h2>
+    <table>
+      <tr><th>View 클래스</th><th>버튼</th><th>전송 위치</th></tr>
+      <tr>
+        <td><code>MafiaRecruitView</code></td>
+        <td>[🎭 참가] 1개만</td>
+        <td>공개 채널 (<code>MAFIA_CHANNEL_ID</code>)</td>
+      </tr>
+      <tr>
+        <td><code>MafiaHostView</code> <span class="add tag">신규</span></td>
+        <td>[▶️ 게임 시작] [✖️ 게임 취소]</td>
+        <td>방장 DM</td>
+      </tr>
+    </table>
+    <ul>
+      <li><code>MafiaRecruitView.on_timeout</code>: 타임아웃 시 최소 인원 충족이면 자동 시작, 부족이면 취소 (기존 동일)</li>
+      <li><code>MafiaHostView</code>: 게임 종료/취소 시 <code>stop()</code> + 버튼 disabled 처리</li>
+      <li>DM 버튼도 <code>interaction.user.id == game.host_id</code> 검증</li>
+    </ul>
+  </section>
+
+  <!-- ── 전체 흐름 ── -->
+  <section>
+    <h2><span class="num">F</span> 전체 흐름</h2>
+    <div class="term">/마피아 시작 [베팅]
+  ├ 호스트 중복 확인 (같은 서버에서 내 host_id 게임이 있으면 거절)
+  ├ 포인트 차감 (호스트)
+  ├ n = _next_room(guild_id)
+  ├ guild.create_role("🎭 마피아 {n}번방")       → temp_role
+  ├ guild.create_text_channel("마피아-{n}번방",   → temp_channel
+  │     category=MAFIA_CATEGORY_ID,
+  │     overwrites={@everyone:숨김, temp_role:보임+채팅, bot:관리})
+  ├ host.add_roles(temp_role)
+  ├ game = MafiaGame(...) → _games[game_id] = game
+  ├ 공개 채널에 모집 임베드 + [🎭 참가] 버튼 전송
+  ├ DM에 제어 패널 + [▶️ 시작][✖️ 취소] 버튼 전송 → host_dm_msg 저장
+  └ temp_channel에 환영 메시지
+
+[🎭 참가] 버튼 (공개 채널)
+  ├ 포인트 차감
+  ├ DM 확인
+  ├ member.add_roles(game.temp_role)    ← 역할 부여 → 전용 채널 자동 보임
+  ├ game.players 등록
+  ├ 공개 모집 임베드 갱신 (인원 수)
+  └ DM 제어 패널 갱신 (참가자 목록)
+
+[▶️ 게임 시작] 버튼 (DM)
+  ├ 최소 인원 확인
+  ├ host_dm_msg 버튼 비활성화
+  └ _begin_game(game)
+
+[✖️ 게임 취소] 버튼 (DM)
+  └ _cancel_game(game, "방장이 취소했습니다")
+       ├ 참가자 전원: remove_roles(temp_role) + 포인트 환불
+       ├ temp_channel.delete()
+       ├ temp_role.delete()
+       ├ 공개 모집 패널 → "❌ 취소됨"
+       ├ host_dm_msg → "취소되었습니다"
+       └ _free_room() + _games.pop()</div>
+  </section>
+
+  <!-- ── 권한 ── -->
+  <section>
+    <h2><span class="num">G</span> 채널 권한 overwrites</h2>
+    <table>
+      <tr><th>대상</th><th>view_channel</th><th>send_messages</th><th>비고</th></tr>
+      <tr><td><code>@everyone</code></td><td>❌ False</td><td>—</td><td>기본 숨김</td></tr>
+      <tr><td><code>🎭 마피아 N번방</code></td><td>✅ True</td><td>✅ True</td><td>참가자만 보임·채팅</td></tr>
+      <tr><td>봇 (<code>guild.me</code>)</td><td>✅ True</td><td>✅ True</td><td>+ manage_channels</td></tr>
+      <tr><td>서버 관리자</td><td>✅ 자동</td><td>✅ 자동</td><td>administrator 권한은 overwrite 무시</td></tr>
+    </table>
+  </section>
+
+  <!-- ── 체크리스트 ── -->
+  <section>
+    <h2><span class="num">H</span> 구현 체크리스트</h2>
+    <ul class="chk">
+      <li><span class="box"></span><span><code>hardcoded_config.py</code> — <code>MAFIA_CATEGORY_ID</code> 추가</span></li>
+      <li><span class="box"></span><span><code>mafia.py</code> — <code>_games</code> 키 → game_id, <code>_room_nums</code> 추가</span></li>
+      <li><span class="box"></span><span><code>MafiaGame</code> — <code>room_number</code>, <code>temp_channel</code>, <code>temp_role</code>, <code>host_dm_msg</code> 필드 추가</span></li>
+      <li><span class="box"></span><span><code>MafiaRecruitView</code> — [참가] 버튼만 남기고 시작·취소 제거</span></li>
+      <li><span class="box"></span><span><code>MafiaHostView</code> 신규 — [▶️ 게임 시작][✖️ 게임 취소] DM용</span></li>
+      <li><span class="box"></span><span><code>start_mafia</code> — 역할·채널 생성 + 역할 부여 + DM 제어 패널 전송</span></li>
+      <li><span class="box"></span><span><code>_handle_join</code> — <code>add_roles</code> + DM 패널 갱신</span></li>
+      <li><span class="box"></span><span><code>_cancel_game</code> — 전원 역할 회수 + 채널·역할 삭제 + 방 번호 반납</span></li>
+      <li><span class="box"></span><span>게임 종료(<code>_end_game</code>) — 채널·역할 삭제 + 방 번호 반납</span></li>
+      <li><span class="box"></span><span><code>/마피아 현황</code> — 서버 내 전체 활성 게임 목록</span></li>
+    </ul>
+  </section>
+
+  <p class="foot">승인 후 구현 — <code>cogs/mafia.py</code> · <code>cogs/hardcoded_config.py</code> 2개 파일 수정</p>
+</div>
+</body>
+</html>

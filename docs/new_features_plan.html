@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 신규 기능 6종 구현기획 — 리마인더·AI대행·은행·복권·레이드·펫진화</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;--muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--gold:#fbbf24;--violet:#9b8cff;--red:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);color:var(--txt);font:14px/1.6 'Segoe UI',system-ui,sans-serif;padding:30px 16px 100px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 4px}.h1c{color:var(--cyan)}.lead{color:var(--muted);margin:0 0 22px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:17px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 9px}
+  h3{font-size:14px;margin:14px 0 6px;color:var(--gold)}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff;font-size:12.5px}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);margin-left:6px}
+  .easy{color:var(--green);border-color:#1c5e36}.mid{color:var(--gold);border-color:#5e4a1c}.hard{color:var(--red);border-color:#5e1c1c}
+  .new{color:var(--violet)}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
+  .files{font-size:12px;color:var(--muted);border-top:1px dashed #18233d;margin-top:10px;padding-top:8px}
+</style></head>
+<body><div class="wrap">
+<h1>🛠️ ASTRA · <span class="h1c">신규 기능 6종</span> 구현기획</h1>
+<p class="lead">① 리마인더 · ② AI DM 대행 확대 · ④ 은행/이자 · ⑤ 주간 복권 · ⑦ 협동 보스 레이드 · ⑧ 펫 진화. 무료 티어(메모리·DB) 고려, 기존 코드 재활용 우선.</p>
+
+<section>
+  <h2><span class="num">1</span> 리마인더 / 알림 <span class="tag easy">가벼움 · 인프라 재활용</span></h2>
+  <p class="muted">방금 만든 <code>cooldown_notify</code>(DB 예약 + 20초 루프 + DM 발송)를 <b>일반 메시지 예약</b>으로 일반화한다.</p>
+  <h3>명령어</h3>
+  <ul>
+    <li><code>/리마인더 추가 [시간] [내용]</code> — 예: <code>/리마인더 추가 30분 회의</code>, <code>/리마인더 추가 2시간 약먹기</code>. 시간 파싱: <code>분/시간/일</code> (예 10분, 1시간30분, 1일).</li>
+    <li><code>/리마인더 목록</code> — 내 예약된 알림 보기(최대 표시).</li>
+    <li><code>/리마인더 취소 [번호]</code> — 예약 취소.</li>
+    <li><b>AI DM 연동</b>: DM에서 "1시간 뒤 알려줘 ○○" → AI가 <code>set_reminder</code> 도구 호출.</li>
+  </ul>
+  <h3>구현</h3>
+  <ul>
+    <li><code>cooldown_notify.py</code> 의 테이블을 확장하거나, <b>전용 메시지 컬럼</b> 추가: <code>kind</code>('cooldown'|'reminder'), <code>message</code>.</li>
+    <li>발송 시 kind=reminder 면 "⏰ 리마인더: {message}" 임베드. 기존 cooldown 발송 로직 그대로 분기.</li>
+    <li>리마인더는 (user_id, key) 가 아니라 <b>고유 id</b>가 필요 → 같은 유저가 여러 개 예약 가능하도록 PK를 <code>reminder_id</code>로.</li>
+    <li>1인 동시 예약 상한(예: 10개) — 스팸/메모리 방지.</li>
+  </ul>
+  <h3>DB</h3>
+  <ul><li><code>reminders(reminder_id TEXT PK, user_id, message, fire_at TEXT, created_at TEXT)</code> — 신규 테이블(쿨타임과 분리해 깔끔).</li></ul>
+  <div class="files">파일: <code>cogs/reminder.py</code>(신규) · <code>cogs/ai_dm.py</code>(도구 추가) · <code>cogs/database.py</code>(테이블) · <code>__init__.py</code>/<code>cog_manager.py</code>(등록)</div>
+</section>
+
+<section>
+  <h2><span class="num">2</span> AI DM 대행 확대 <span class="tag easy">가벼움 · 패턴 확립됨</span></h2>
+  <p class="muted">기존 도구(daily_attendance · job_work · check_points)에 <b>읽기/안전 명령</b>을 추가. 도박류는 계속 차단.</p>
+  <h3>추가 도구</h3>
+  <table><tr><th>도구</th><th>대응</th><th>재활용 함수</th></tr>
+    <tr><td><code>claim_dex_reward</code></td><td>/채집 보상</td><td>EcoCatch 도감 마일스톤 수령 로직</td></tr>
+    <tr><td><code>claim_pet_reward</code></td><td>/펫 보상</td><td>EcoPet 자동채집(auto_gather) 보상</td></tr>
+    <tr><td><code>daily_quest_status</code></td><td>/일퀘</td><td>DailyQuest 오늘 퀘스트·진행도 조회(읽기)</td></tr>
+    <tr><td><code>my_rank</code></td><td>/순위</td><td>포인트 순위 조회(읽기)</td></tr>
+  </ul>
+  <ul>
+    <li>각 cog의 핵심 로직을 <b>채널/응답과 분리된 메서드</b>로(필요 시 소폭 리팩터) 노출 → ai_dm 도구가 호출.</li>
+    <li>SYSTEM_PROMPT [명령 대행] 섹션에 항목 추가. 결과를 사람말로 요약.</li>
+  </ul>
+  <div class="files">파일: <code>cogs/ai_dm.py</code> · (필요 시) <code>eco_catch.py</code>·<code>eco_pet.py</code>·<code>daily_quest.py</code> 리팩터</div>
+</section>
+
+<section>
+  <h2><span class="num">4</span> 은행 / 이자 <span class="tag mid">보통 · 경제 밸런스</span></h2>
+  <p class="muted">잭팟에 다 태우는 대신 <b>모으는 재미</b>. 비도박 포인트 흡수처/공급처.</p>
+  <h3>명령어</h3>
+  <ul>
+    <li><code>/은행</code> — 예치금·보유 포인트·다음 이자 정보 카드.</li>
+    <li><code>/은행 입금 [금액]</code> / <code>/은행 출금 [금액]</code> — 포인트 ↔ 예치금 이동(원자적).</li>
+    <li><code>/은행 이자받기</code> — 누적 이자 수령(또는 자동 적립).</li>
+  </ul>
+  <h3>이자 공식</h3>
+  <ul>
+    <li>일 이자율 <b>0.5%/일</b>(연 환산 과하지 않게), <b>예치 상한</b>(예: 1,000,000P)으로 무한 복리 방지.</li>
+    <li>마지막 정산 시각(<code>last_accrued_at</code>) 기준 경과 일수만큼 단리 계산 → 출금/조회 시 lazy 정산(루프 불필요, 무료티어 친화).</li>
+    <li>이자 지급은 <b>서버 포인트 풀(rpoints)</b>에서 차감하거나 신규 발행(정책 선택 — 기획 시 결정).</li>
+  </ul>
+  <h3>DB</h3>
+  <ul><li><code>bank_accounts(guild_id, user_id, balance INTEGER, last_accrued_at TEXT, PRIMARY KEY(guild_id,user_id))</code></li></ul>
+  <div class="files">파일: <code>cogs/bank.py</code>(신규) · <code>db_repo.py</code>(deduct/add_user_points 재활용) · <code>database.py</code> · 등록</div>
+</section>
+
+<section>
+  <h2><span class="num">5</span> 주간 복권 <span class="tag mid">보통 · 커뮤니티 이벤트</span></h2>
+  <p class="muted">매주 풀 적립 후 추첨. 참가가 곧 포인트 순환.</p>
+  <h3>명령어</h3>
+  <ul>
+    <li><code>/복권 구매 [장수]</code> — 1장 <b>1,000P</b>, 구매액의 일부가 상금 풀 적립. 1인 주간 상한(예: 50장).</li>
+    <li><code>/복권</code> — 이번 회차 풀·내 티켓 수·당첨 확률·마감 시각.</li>
+    <li><b>자동 추첨</b>: 매주 일요일 자정(KST) tasks.loop → 가중 무작위로 1~3등 추첨, 당첨금 지급 + 공지(메인 채널).</li>
+  </ul>
+  <h3>구조</h3>
+  <ul>
+    <li>회차 = <code>YYYY-Www</code>(ISO 주). 티켓 수 비례 당첨 확률.</li>
+    <li>상금 = 누적 풀(구매액의 70%) → 1등 50% / 2등 30% / 3등 20%. 미달이면 이월(rollover).</li>
+    <li>중복정산 방지: 회차 settle 마커(<code>game_settlements</code> 패턴 재활용).</li>
+  </ul>
+  <h3>DB</h3>
+  <ul>
+    <li><code>lottery_tickets(guild_id, round_id, user_id, tickets INTEGER, PRIMARY KEY(guild_id,round_id,user_id))</code></li>
+    <li><code>lottery_pool(guild_id, round_id, pool INTEGER, settled INTEGER DEFAULT 0, PRIMARY KEY(guild_id,round_id))</code></li>
+  </ul>
+  <div class="files">파일: <code>cogs/lottery.py</code>(신규) · <code>database.py</code> · 등록 · 공지 채널 재활용(<code>MAIN_CHAT_CHANNEL_ID</code>)</div>
+</section>
+
+<section>
+  <h2><span class="num">7</span> 협동 보스 레이드 <span class="tag hard">큼 · 멀티플레이 PvE</span></h2>
+  <p class="muted">여러 명이 펫으로 같은 보스를 함께 잡는다. 기존 <code>eco_battle</code> 스탯 공식 재활용.</p>
+  <h3>명령어 / 흐름</h3>
+  <ul>
+    <li><code>/레이드 소환</code>(관리자 또는 누구나·쿨타임) — 채널에 보스 임베드 + <b>[⚔️ 공격]/[🛡️ 참가]</b> 버튼 View 게시.</li>
+    <li>참가자가 [공격] 누르면 <b>활성 펫 스탯</b>으로 데미지 계산 → 보스 HP 차감(원자적). 개인 공격 쿨타임(예: 1분).</li>
+    <li>보스 HP 0 → 격파. <b>기여도(누적 데미지) 비례</b>로 보상 분배(재료/포인트/희귀 알). 미격파 시 만료 → 보스 도주.</li>
+  </ul>
+  <h3>구조</h3>
+  <ul>
+    <li>보스 = 데이터(이름/이모지/HP/방어/보상 풀). <code>eco_data</code>에 <code>BOSSES</code> 추가.</li>
+    <li>레이드 세션은 <b>DB로 상태 유지</b>(HP·참가자·기여도) → 재시작에도 진행 유지. 동시 1개/guild.</li>
+    <li>데미지 = battle 스탯(공격·레벨) 기반 + 약간의 난수. 보스 방어로 경감.</li>
+    <li>버튼 View는 <code>bot.add_view</code>로 영속 등록(재시작 후 버튼 유지).</li>
+  </ul>
+  <h3>DB</h3>
+  <ul>
+    <li><code>raid_session(guild_id PK, boss_key, hp_max, hp_cur, status, message_id, channel_id, created_at, expires_at)</code></li>
+    <li><code>raid_damage(guild_id, user_id, damage INTEGER, PRIMARY KEY(guild_id,user_id))</code> — 회차별은 격파 정산 후 초기화.</li>
+  </ul>
+  <div class="files">파일: <code>cogs/eco_raid.py</code>(신규) · <code>eco_data.py</code>(BOSSES) · <code>eco_db.py</code>·<code>eco_battle</code> 스탯 재활용 · <code>database.py</code> · 등록</div>
+</section>
+
+<section>
+  <h2><span class="num">8</span> 펫 진화 <span class="tag mid">보통 · 생태계 깊이</span></h2>
+  <p class="muted">레벨 도달 시 펫이 <b>진화</b> → 더 멋진 종/이모지 + 스탯 상승. 도감·배틀·레이드에 목표 부여.</p>
+  <h3>흐름</h3>
+  <ul>
+    <li><code>/펫 진화</code> — 활성 펫이 진화 조건(예: <b>Lv.20</b> + 진화석 아이템) 충족 시 진화. 종(species) 교체, 레벨 유지/일부 리셋.</li>
+    <li>진화 단계: <b>기본 → 1차(Lv20) → 2차(Lv40)</b>. 단계마다 스탯 배수 + 새 이모지/이름.</li>
+    <li>진화석은 <code>/뽑기</code>·레이드·요리 등으로 획득(드롭처). 활성 펫만 진화.</li>
+  </ul>
+  <h3>구조</h3>
+  <ul>
+    <li><code>eco_data.PETS</code>에 <code>evolves_to</code>/<code>stage</code>/<code>evolve_level</code> 필드 추가, 진화 체인 정의.</li>
+    <li>배틀/레이드 데미지 공식이 species 스탯을 읽으므로 진화 시 자동으로 강해짐.</li>
+    <li>진화 시 도감(선택)·기록 갱신, 알림.</li>
+  </ul>
+  <div class="files">파일: <code>cogs/eco_pet.py</code>(진화 명령) · <code>eco_data.py</code>(진화 체인·진화석) · <code>eco_db.py</code>(species 갱신)</div>
+</section>
+
+<section>
+  <h2><span class="num">★</span> 제작 순서 & 공통</h2>
+  <ul>
+    <li><b>순서</b>: ① 리마인더 → ② AI 대행 확대 → ⑧ 펫 진화 → ④ 은행 → ⑤ 복권 → ⑦ 레이드(가장 큼).</li>
+    <li>모든 신규 코그는 <code>cogs/__init__.py</code> + <code>cog_manager.py</code> 양쪽 등록.</li>
+    <li>DB는 <code>database.py _apply_schema</code>에 추가(PG 주 DB → SQLite 폴백 동시 생성). PG/SQLite 호환 SQL(<code>ON CONFLICT</code>, <code>?</code> 플레이스홀더, INSERT OR REPLACE 회피).</li>
+    <li>포인트 증감은 <code>db_repo.add_user_points/deduct_user_points</code>(원자적) 재활용. 음수 금지·잔액 검증.</li>
+    <li>무료 티어: 상시 루프는 최소화(은행=lazy 정산, 복권=주 1회, 레이드=세션 있을 때만). presences/typing off 유지.</li>
+    <li>각 단계마다 <code>py_compile</code> + 가능한 SQLite 실측 검증.</li>
+  </ul>
+</section>
+
+<p class="foot">ASTRA · 신규 기능 6종 구현기획 — 확정 후 위 순서대로 제작</p>
+</div></body></html>

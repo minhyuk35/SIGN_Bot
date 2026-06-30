@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 마피아 v2 — 직업 확장 연구 & 구현 계획</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;
+        --muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--gold:#fbbf24;--violet:#9b8cff;--amber:#f59e0b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%, #17213c 0%, var(--bg) 62%),var(--bg);
+       color:var(--txt);font:15px/1.65 'Segoe UI',system-ui,sans-serif;padding:30px 16px 90px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:25px;margin:0 0 4px}.h1c{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 26px}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:18px 22px;margin:0 0 16px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 8px}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  a{color:var(--cyan)}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .maf{background:rgba(239,68,68,.15);color:#ff9a9a;border:1px solid #5a2330}
+  .town{background:rgba(34,197,94,.14);color:#9af0b6;border:1px solid #1f5236}
+  .neu{background:rgba(251,191,36,.15);color:#ffd77a;border:1px solid #5a4a1f}
+  .muted{color:var(--muted)}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,monospace;white-space:pre;color:#cfe9ff;overflow:auto;font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0c1322}
+  .chk{list-style:none;padding-left:0}
+  .chk li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}
+  .box{flex:0 0 auto;width:17px;height:17px;border:2px solid var(--green);border-radius:5px;margin-top:3px;
+       background:var(--green);position:relative}
+  .box::after{content:"✓";color:#06210f;font-weight:800;font-size:12px;position:absolute;left:3px;top:-4px}
+  .foot{color:var(--muted);font-size:13px;margin-top:22px;text-align:center}
+  .b{color:var(--txt);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎭 ASTRA · <span class="h1c">마피아 v2</span> — 직업 확장 연구 & 구현 계획</h1>
+  <p class="lead">마피아42 + 어몽어스 참고. 디스코드(DM·이모지·반응)로 구현 가능한 직업만 선별해 11종으로 확장. 우주(ASTRA) 테마 임베드.</p>
+
+  <section>
+    <h2><span class="num">A</span> 자료 수집 요약</h2>
+    <ul>
+      <li><b class="b">마피아42</b>: 총 <b>28직업</b> — 마피아팀 7 · 시민팀 19(핵심+특수) · 교주(중립)팀 2. 시민팀은 항상 <b>경찰 1 + 의사 1</b> 고정, 핵심에 <b>자경단·요원</b>, 특수는 인원수에 따라 랜덤 배정.</li>
+      <li>참고한 능력: <b>군인</b>(공격 1회 방어) · <b>정치인</b>(투표 2표/경찰에 시민으로) · <b>영매</b>(사망자 직업 부검) · <b>기자</b>(취재 대상 직업 공개, 대상/본인 사망 시 무효) · <b>스파이</b>(부검·잠입) · <b>마담</b>(능력 봉쇄) · <b>악인</b>(수배).</li>
+      <li><b class="b">어몽어스</b>: 임포스터/크루메이트, <b>긴급 회의·투표·추방(eject)</b> 연출 차용.</li>
+      <li>출처: <a href="https://namu.wiki/w/마피아42/직업">나무위키 마피아42/직업</a> · <a href="https://namu.wiki/w/마피아42/직업/시민%20팀">시민팀</a> · <a href="https://namu.wiki/w/마피아42/직업/마피아%20팀">마피아팀</a> · <a href="https://mafia42.fandom.com/wiki/Category:Occupation">Mafia42 Fandom</a></li>
+    </ul>
+    <p class="muted">※ 디스코드는 실시간 채팅+밤마다 비공개 행동이 핵심이라, 교주(포교)·연인(연쇄사망)·마술사(직업교환)처럼 상태가 복잡하게 얽히는 직업은 버그 위험이 커 <b>제외</b>. 단일 밤 행동으로 깔끔히 해결되는 직업만 채택.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">B</span> 채택 직업 11종</h2>
+    <table>
+      <tr><th>직업</th><th>진영</th><th>밤/능력</th><th>경찰 식별</th></tr>
+      <tr><td>👤 시민</td><td><span class="pill town">시민</span></td><td>없음 — 토론·투표</td><td>🟢</td></tr>
+      <tr><td>🔍 경찰</td><td><span class="pill town">시민</span></td><td>밤 1명 조사 → 마피아 여부</td><td>🟢</td></tr>
+      <tr><td>🩺 의사</td><td><span class="pill town">시민</span></td><td>밤 1명 보호(자신 가능)</td><td>🟢</td></tr>
+      <tr><td>🪖 군인</td><td><span class="pill town">시민</span></td><td>마피아 공격 <b>1회 자동 방어</b>(방탄)</td><td>🟢</td></tr>
+      <tr><td>🔮 영매</td><td><span class="pill town">시민</span></td><td>매일 밤 <b>사망자들의 직업</b>을 부검</td><td>🟢</td></tr>
+      <tr><td>📰 기자</td><td><span class="pill town">시민</span></td><td><b>1회</b>: 밤 취재 → 다음 아침 그 직업 <b>전체 공개</b></td><td>🟢</td></tr>
+      <tr><td>🗳️ 정치인</td><td><span class="pill town">시민</span></td><td>낮 투표 <b>2표</b></td><td>🟢</td></tr>
+      <tr><td>🔪 마피아</td><td><span class="pill maf">마피아</span></td><td>밤에 팀 합의로 1명 제거</td><td>🔴</td></tr>
+      <tr><td>🕴️ 스파이</td><td><span class="pill maf">마피아</span></td><td>능력 없음 · <b>마피아 명단 앎</b> · 경찰에 시민 위장</td><td>🟢</td></tr>
+      <tr><td>💋 마담</td><td><span class="pill maf">마피아</span></td><td>밤 1명 <b>능력 봉쇄</b>(roleblock) · 경찰에 시민 위장</td><td>🟢</td></tr>
+      <tr><td>🤡 광대</td><td><span class="pill neu">중립</span></td><td>낮 <b>투표로 처형되면 단독 승리</b></td><td>🟢</td></tr>
+    </table>
+    <p class="muted"><b>경찰은 '마피아' 직업만 🔴</b> — 스파이·마담은 🟢로 위장(잠입 가치 보장).</p>
+  </section>
+
+  <section>
+    <h2><span class="num">C</span> 인원별 배정표 (5~10인)</h2>
+    <table>
+      <tr><th>인원</th><th>마피아팀</th><th>시민팀</th><th>중립</th></tr>
+      <tr><td>5</td><td>마피아1</td><td>의사·경찰·시민2</td><td>—</td></tr>
+      <tr><td>6</td><td>마피아1</td><td>의사·경찰·군인·시민2</td><td>—</td></tr>
+      <tr><td>7</td><td>마피아1·마담1</td><td>의사·경찰·군인·시민2</td><td>—</td></tr>
+      <tr><td>8</td><td>마피아2</td><td>의사·경찰·군인·영매·시민2</td><td>—</td></tr>
+      <tr><td>9</td><td>마피아2·스파이1</td><td>의사·경찰·군인·영매·시민1</td><td>광대1</td></tr>
+      <tr><td>10</td><td>마피아2·마담1</td><td>의사·경찰·군인·영매·기자·정치인</td><td>광대1</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="num">D</span> 밤 처리 순서 (버그 방지 핵심)</h2>
+    <p class="muted">모든 밤 선택을 <b>먼저 동시 수집</b>한 뒤 아래 순서로 <b>일괄 처리</b>한다. (봉쇄가 다른 능력에 정확히 반영되도록)</p>
+    <div class="term">1) 마담 봉쇄 대상 확정
+2) (봉쇄된 단일행동가: 의사/경찰/기자 → 능력 무효)
+3) 경찰 조사 결과 DM   (role==마피아 만 🔴)
+4) 기자 취재 확정       (1회·미사용·미봉쇄 시)
+5) 의사 보호 대상 확정  (미봉쇄 시)
+6) 마피아 제거 대상 적용
+     ├ 보호됨            → 생존
+     ├ 군인+방탄         → 방탄 소모, 생존
+     └ 그 외            → 사망
+7) 영매 부검 DM(누적 사망자 직업)
+8) 아침 발표(+기자 특종 공개)</div>
+  </section>
+
+  <section>
+    <h2><span class="num">E</span> 승리 조건 & 정산</h2>
+    <div class="grid">
+      <div class="card"><b class="b">진영</b><br>
+        <span class="pill maf">마피아</span> 마피아·스파이·마담<br>
+        <span class="pill town">시민</span> 시민·경찰·의사·군인·영매·기자·정치인<br>
+        <span class="pill neu">중립</span> 광대</div>
+      <div class="card"><b class="b">승리</b><br>
+        • 마피아 전멸 → <b>시민 승</b><br>
+        • 마피아팀 ≥ 그 외 생존 → <b>마피아 승</b><br>
+        • 광대가 <b>낮 투표로 처형</b> → <b>광대 단독 승</b>(즉시 종료)</div>
+    </div>
+    <ul>
+      <li><b>팟 = 1인 베팅 × 참가자 수</b>. 이긴 진영이 <b>인원수로 나눠</b> 가짐(죽었어도 진영 승리면 분배).</li>
+      <li>광대 승리 → 광대가 <b>팟 전액</b> 독식.</li>
+      <li>지급 <code>credit_points_once</code>(게임별 멱등키). 무승부/취소 → <b>전원 환불</b>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">F</span> ASTRA 임베드 디자인 & 단일 보드(몰입감)</h2>
+    <ul>
+      <li><b>채널 도배 금지</b>: 게임 시작 후 진행은 <b>모집 메시지를 그대로 '게임 보드'로 전환</b>해 <b>그 한 메시지의 수정(edit)으로만</b> 표시. 새 메시지 발송 0건.</li>
+      <li>🌌 밤: 남보라(<code>0x2c3e50</code>) · "정거장에 어둠이 깔립니다"</li>
+      <li>🌅 아침: 앰버 · 사망/특종 발표 (읽을 시간 <code>READ_PAUSE</code>초)</li>
+      <li>🚨 긴급 회의(어몽어스): 보라 · <b>보드에 부착된 버튼으로 투표</b>(반응 누적/권한 문제 회피, edit-only 유지)</li>
+      <li>⚖️ 에어록 추방: 적색 · "정체는 …였습니다!"</li>
+      <li>밤 능력 선택·결과·부검은 <b>DM</b>(비공개라 채널 몰입감 유지) · 이모지 반응</li>
+      <li>종료: 진영 승리 배너 + 전원 직업 공개 (역시 보드 수정)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">G</span> 보완점 · 버그 위험 & 처리 (점검 완료)</h2>
+    <ul class="chk">
+      <li><span class="box"></span><span><b>마담 봉쇄 타이밍</b> — 선택 일괄 수집 후 처리해 봉쇄가 모든 능력에 정확 반영</span></li>
+      <li><span class="box"></span><span><b>보호 vs 방탄 중복</b> — 보호 우선, 방탄은 미보호 시에만 소모</span></li>
+      <li><span class="box"></span><span><b>경찰 위장</b> — <code>role==마피아</code>만 🔴, 스파이/마담 🟢</span></li>
+      <li><span class="box"></span><span><b>기자 1회·무효 조건</b> — <code>report_used</code> 플래그, 봉쇄 시 미소모</span></li>
+      <li><span class="box"></span><span><b>정치인 2표</b> — 집계 가중치, 사망 시 자동 무효(생존자만 집계)</span></li>
+      <li><span class="box"></span><span><b>광대 승리 경계</b> — <b>낮 처형</b>으로만 발동, 밤 사망은 일반 처리</span></li>
+      <li><span class="box"></span><span><b>마피아 팀킬 방지</b> — 제거 대상에서 마피아팀 제외</span></li>
+      <li><span class="box"></span><span><b>시작/타임아웃 레이스</b> — <code>started</code> 즉시 세팅, 중복 시작 차단</span></li>
+      <li><span class="box"></span><span><b>DM 차단 유저</b> — 참가 시 검증·거절, 게임 중 능력 DM 실패는 스킵</span></li>
+      <li><span class="box"></span><span><b>이모지 10개 한계</b> — 최대 10인 제한(1️⃣~🔟)</span></li>
+      <li><span class="box"></span><span><b>반응 집계 위생</b> — 봇/사망자/외부인 반응 제외</span></li>
+      <li><span class="box"></span><span><b>무한 루프</b> — 라운드 가드(<code>MAX_ROUNDS</code>)</span></li>
+      <li><span class="box"></span><span><b>분배 0 나눗셈</b> — 승자 없으면 환불 경로로</span></li>
+      <li><span class="box"></span><span><b>봇 재시작</b> — 진행 게임 메모리 소실(설계상 명시, 단일 길드/단일 게임)</span></li>
+      <li><span class="box"></span><span><b>채널 도배 방지</b> — 단일 보드 메시지 edit-only, 낮 투표는 버튼(반응 클리어 권한 불필요)</span></li>
+      <li><span class="box"></span><span><b>투표 집계 위생</b> — 버튼은 in-memory 기록(마지막 표만), 생존 참가자만, 정치인 2표</span></li>
+    </ul>
+  </section>
+
+  <p class="foot">ASTRA · Mafia v2 design · 2026-06-15 · 자료: 나무위키/Fandom 마피아42</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: sign-bot
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash start.sh
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.9"
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_ANNOUNCEMENT_WEBHOOK
+        sync: false
+      - key: DISCORD_PROXY_URL
+        sync: false
+      - key: DISCORD_HTTP_USER_AGENT
+        sync: false
+      - key: DISCORD_SHARD_COUNT
+        value: ""
+      - key: MAFIA_AI_BOT_TOKENS
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: "gpt-4o-mini"
+      - key: BOT_DATABASE_URL
+        sync: false
+      - key: ROBLOX_OPEN_CLOUD_API_KEY
+        sync: false
+      - key: ROBLOX_UNIVERSE_ID
+        sync: false
+      - key: ROBLOX_CURRENCY_CACHE_TTL
+        value: "20"
+      - key: ROBLOX_CURRENCY_DATASTORE_NAME
+        value: "SignMoneyLabCurrencyV1"
+      - key: ROBLOX_CURRENCY_DATASTORE_SCOPE
+        value: "global"

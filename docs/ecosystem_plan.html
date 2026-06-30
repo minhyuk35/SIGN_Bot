@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASTRA · 통합 생태계 (채집·재배·요리·펫·배틀·마켓) 기획서</title>
+<style>
+  :root{--bg:#0a0e18;--panel:#111829;--panel2:#0d1322;--line:#1f2a44;--txt:#e8eef9;
+        --muted:#9fb0cc;--cyan:#22d3ee;--green:#22c55e;--red:#ef4444;--gold:#fbbf24;--violet:#9b8cff;--pink:#f472b6;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 600px at 75% -8%,#17213c 0%,var(--bg) 62%),var(--bg);
+       color:var(--txt);font:14.5px/1.62 'Segoe UI',system-ui,sans-serif;padding:30px 16px 110px}
+  .wrap{max-width:1040px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 4px}.h1c{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 8px}
+  .toc{color:var(--muted);font-size:12.5px;margin:0 0 22px}
+  .toc a{color:#8fd6ec;text-decoration:none;margin-right:10px;white-space:nowrap}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+          border-radius:14px;padding:18px 22px;margin:0 0 16px;scroll-margin-top:14px}
+  h2{font-size:18px;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+  h2 .num{color:#0a0e18;background:var(--cyan);border-radius:7px;font-size:13px;font-weight:700;padding:1px 9px}
+  h3{font-size:14.5px;margin:16px 0 6px;color:var(--gold)}
+  code{background:#0a1020;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#bfe9ff;font-size:12.5px}
+  ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;margin:6px 0;font-size:13px}
+  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:#16203a;color:var(--cyan);font-weight:600}
+  .term{background:#05080f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+        font-family:Consolas,monospace;white-space:pre;color:#cfe9ff;overflow:auto;font-size:12.5px}
+  .muted{color:var(--muted)}.b{font-weight:600}
+  .pill{display:inline-block;border-radius:6px;padding:0 7px;font-size:11.5px;font-weight:700}
+  .c0{background:#1b2433;color:#cfd8e6} .c1{background:rgba(34,211,238,.16);color:#9fe9f5}
+  .c2{background:rgba(155,140,255,.16);color:#c7bdff} .c3{background:rgba(251,146,60,.16);color:#ffc596}
+  .c4{background:rgba(251,191,36,.16);color:#ffe08a}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#0c1322}
+  .chk{list-style:none;padding-left:0}.chk li{display:flex;gap:9px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #18233d}
+  .chk li:last-child{border-bottom:none}.box{flex:0 0 auto;width:16px;height:16px;border:2px solid var(--cyan);border-radius:5px;margin-top:3px}
+  .ph{display:inline-block;background:rgba(34,197,94,.14);color:#9af0b6;border:1px solid #1f5236;border-radius:6px;padding:0 8px;font-size:12px;font-weight:700}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:22px;text-align:center}
+  .warn{background:rgba(251,191,36,.07);border:1px solid #5a4a1f;border-radius:8px;padding:8px 12px;color:#ffe08a;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🪐 ASTRA · <span class="h1c">통합 생태계</span> 기획서</h1>
+  <p class="lead">채집 → 재료 · 재배(씨앗 거래) → 작물 · 요리 → 음식/아이템 · 펫 먹이기·성장 · 배틀 · 유저 마켓 — <b>전부 하나의 순환 루프</b>. Stardew × OwO × Pokétwo 의 ASTRA 한국판. 봇만으로 완결(웹 불필요).</p>
+  <p class="toc">
+    <a href="#s0">0 핵심루프</a><a href="#s1">1 채집</a><a href="#s2">2 재배</a><a href="#s3">3 요리</a>
+    <a href="#s4">4 펫</a><a href="#s5">5 배틀</a><a href="#s6">6 마켓</a><a href="#s7">7 가챠</a>
+    <a href="#s8">8 진행도</a><a href="#s9">9 경제밸런스</a><a href="#s10">10 DB</a><a href="#s11">11 명령어</a>
+    <a href="#s12">12 악용·버그</a><a href="#s13">13 로드맵</a>
+  </p>
+
+  <section id="s0">
+    <h2><span class="num">0</span> 핵심 순환 루프</h2>
+    <p>모든 산출물이 다음 단계의 입력이 되도록 설계 — "자연스럽고 재밌게" 융합되는 핵심.</p>
+    <div class="term">          ┌─────────────── 포인트(기존 경제) ───────────────┐
+          ▼                                                  │
+ [상점/가챠] 씨앗·알 구매                                      │
+          │                                                  │
+   🌱[재배] 심기→음성접속 중 성장→수확 ── 작물 ┐                  │
+                                            ├─► 🍳[요리] 레시피 ─► 음식/아이템 ─┐
+   🛰️[채집] 채팅 스폰→포획 ── 도감 + 재료 ┘                                    │
+                                                                               ▼
+                                                          🐾[펫] 먹이기→성장/친밀도/스탯
+                                                                               │
+                                                              ┌────────────────┤
+                                                              ▼                ▼
+                                                    ⚔️[배틀] 보상       🛰️채집 보너스(동행)
+                                                              │                │
+                                                              └──► 포인트·재료·EXP ──► (재투자)
+
+ 🤝[마켓] 유저↔유저: 씨앗·작물·재료·카드(생명체)·음식·아이템·펫 거래 (윤활유)</div>
+    <p class="muted">기존 자산 재활용: <code>treasure_drop.py</code>(채팅 스폰=채집 씨앗) · 포인트 경제(<code>db_repo</code>) · 상점(<code>guild_point_shop_items</code>) · 레벨(진행도 패턴) · 일일퀘(연동 보상).</p>
+  </section>
+
+  <section id="s1">
+    <h2><span class="num">1</span> 채집 — Stellar Catch <span class="ph">1순위</span></h2>
+    <p><code>treasure_drop</code> 확장: 우주 생명체/유물이 채팅에 랜덤 스폰 → <b>먼저 포획</b> → 도감 등록 + <b>재료 드랍</b>.</p>
+    <h3>스폰 & 포획</h3>
+    <ul>
+      <li>스폰: 채널 활동량 기반 확률(메시지마다 낮은 확률) + 최소 간격 쿨다운(예: 채널당 90초). 활발할수록 자주.</li>
+      <li>등장 임베드 + <b>[포획] 버튼</b> → 먼저 누른 1명이 포획. 30초 내 미포획 시 도주.</li>
+      <li>포획률: 기본 100%(일반) → 전설은 1차 50%·포획망 사용 시 ↑. 빗나가면 도주.</li>
+    </ul>
+    <h3>희귀도 · 드랍</h3>
+    <table>
+      <tr><th>등급</th><th>스폰 확률</th><th>예시 생명체</th><th>재료 드랍</th><th>첫 포획 보너스</th></tr>
+      <tr><td><span class="pill c0">일반</span></td><td>60%</td><td>별먼지나비 · 운석게 · 성운달팽이</td><td>별가루 ×1~2</td><td>+50P</td></tr>
+      <tr><td><span class="pill c1">고급</span></td><td>25%</td><td>크리스탈여우 · 가스해파리</td><td>운석조각 ×1~2</td><td>+150P</td></tr>
+      <tr><td><span class="pill c2">희귀</span></td><td>10%</td><td>블랙홀고양이 · 오로라새끼용</td><td>성운정수 ×1</td><td>+400P</td></tr>
+      <tr><td><span class="pill c3">영웅</span></td><td>4%</td><td>초신성늑대</td><td>빛결정 ×1</td><td>+1,000P</td></tr>
+      <tr><td><span class="pill c4">전설</span></td><td>1%</td><td>은하수고래 · 시간고치</td><td>암흑물질 ×1</td><td>+3,000P · <b>펫 길들이기 가능</b></td></tr>
+    </table>
+    <p class="muted">중복 포획 → 재료/포인트(도감은 카운트만↑). 재료 6종: <b>별가루·운석조각·성운정수·빛결정·암흑물질·외계포자</b>(외계포자는 재배 부산물).</p>
+  </section>
+
+  <section id="s2">
+    <h2><span class="num">2</span> 재배 — Astro Farm <span class="ph">씨앗 거래</span></h2>
+    <p>씨앗을 <b>사고팔 수</b> 있고, 심으면 <b>레벨처럼 단계 성장</b>(시간+물주기) → 수확물(작물=재료).</p>
+    <h3>밭 & 성장 — 음성 접속으로 자란다</h3>
+    <ul>
+      <li>밭(plot): 유저당 기본 <b>3칸</b>, 포인트로 확장(최대 8칸).</li>
+      <li><b>심기는 어디서나</b>(텍스트로 즉시) — 진입장벽 0. 음성은 <b>성장에만</b> 필요.</li>
+      <li><b>음성 채널 접속 중에만 성장.</b> <b>잠수(AFK) 채널도 인정</b> → 그냥 들어가 있기만 하면 됨.</li>
+      <li><b>누적 음성시간</b> 기준(연속 아님) — 끊고 다시 들어와도 합산. 봇 음성 추적(<code>on_voice_state_update</code>) 재활용.</li>
+      <li>단계: 🌱(0~33%) → 🌿(33~66%) → 🌸(66~99%) → ✅수확. <code>/농장</code>에 진행바 + "음성 N/▒시간 · 🟢성장중/⏸정지" 표시.</li>
+      <li><b>(옵션) 미접속 시 10% 속도 바닥</b> — 못 들어온 날도 완전히 멈추진 않게. 끄면 순수 음성 게이트.</li>
+      <li>비료(요리 제작템) 사용 시 필요 음성시간 −30%.</li>
+    </ul>
+    <h3>씨앗 · 작물 (성장 = 누적 음성시간)</h3>
+    <table>
+      <tr><th>씨앗</th><th>구매가</th><th>필요 음성시간</th><th>수확물</th><th>필요 재배Lv</th></tr>
+      <tr><td>달빛버섯 씨앗</td><td>200P</td><td>1.5시간</td><td>달빛버섯 ×2~4</td><td>1</td></tr>
+      <tr><td>성운초 씨앗</td><td>500P</td><td>3시간</td><td>성운초 ×3</td><td>3</td></tr>
+      <tr><td>별사과 씨앗</td><td>1,200P</td><td>6시간</td><td>별사과 ×2</td><td>6</td></tr>
+      <tr><td>시간꽃 씨앗 <span class="pill c2">희귀</span></td><td>3,000P</td><td>12시간</td><td>시간꽃 ×1</td><td>10</td></tr>
+    </table>
+    <p class="warn">⚖️ <b>참여 우려 대응</b>: 잠수 채널 인정 + 누적(끊겨도 합산) + 심기 무장벽 + 넉넉한 시간(1.5~6h)이라, 음성을 자주 켜두는 커뮤니티엔 오히려 <b>"음성 켜둘 이유"</b>가 되어 서버 음성이 활성화됨. 라이트 유저용으로 10% 패시브 바닥을 켜두면 부담 ↓.</p>
+    <p class="muted">씨앗·작물은 <b>마켓(6번)에서 유저 거래</b>. 재배 숙련도 = 수확마다 EXP↑ → 고급 씨앗 해금 + 수확량 보너스.</p>
+  </section>
+
+  <section id="s3">
+    <h2><span class="num">3</span> 요리/제작 — Cosmic Kitchen</h2>
+    <p>채집 재료 + 재배 작물 → 레시피로 <b>음식</b>(펫 먹이/유저 버프) · <b>아이템</b>(도구) 제작.</p>
+    <table>
+      <tr><th>결과물</th><th>분류</th><th>재료</th><th>효과</th><th>요리Lv</th></tr>
+      <tr><td>🍲 우주죽</td><td>음식</td><td>달빛버섯×2 + 별가루×1</td><td>펫 EXP +50</td><td>1</td></tr>
+      <tr><td>🥘 성운스튜</td><td>음식</td><td>성운초×2 + 운석조각×2</td><td>펫 친밀도 +10 · 스탯 일시↑</td><td>3</td></tr>
+      <tr><td>🥧 별사과파이</td><td>음식</td><td>별사과×2 + 빛결정×1</td><td>유저 채집률 +20% (30분)</td><td>5</td></tr>
+      <tr><td>🌿 비료</td><td>아이템</td><td>외계포자×3</td><td>작물 성장 −30%</td><td>2</td></tr>
+      <tr><td>🕸️ 포획망</td><td>아이템</td><td>운석조각×2 + 빛결정×1</td><td>다음 포획 희귀률↑/확정</td><td>4</td></tr>
+      <tr><td>🥚 부화기</td><td>아이템</td><td>암흑물질×2 + 빛결정×2</td><td>펫 알 부화 가속</td><td>7</td></tr>
+    </table>
+    <p class="muted">요리 숙련도 레벨↑ → 고급 레시피 해금. 레시피는 코드 상수로 정의(확장 쉬움).</p>
+  </section>
+
+  <section id="s4">
+    <h2><span class="num">4</span> 펫 — Astra Pets</h2>
+    <p>알에서 부화 또는 전설 생명체 길들이기 → 음식으로 <b>성장·친밀도·스탯</b> → 채집 동행/배틀/자동채집.</p>
+    <div class="grid2">
+      <div class="card"><b class="b">획득</b><br>알 가챠(공통/희귀/전설 알) → 부화(시간, 부화기로 가속) · 또는 <span class="pill c4">전설</span> 생명체 길들이기</div>
+      <div class="card"><b class="b">성장</b><br>음식 먹이기 → EXP/레벨↑ · 스탯(HP/공/방/속)↑. 레벨 = 진행도(레벨 시스템 패턴 재활용)</div>
+      <div class="card"><b class="b">친밀도</b><br>먹이·상호작용 단계: 낯섦→친함→애착→유대. 단계↑ = 능력 배수↑</div>
+      <div class="card"><b class="b">능력</b><br>① 채집 동행(스폰/포획률↑) ② 배틀 파트너 ③ 자동채집(시간당 재료 소량)</div>
+    </div>
+    <p class="muted">활성 펫 1마리(동행). 펫 도감 별도. 음식 종류별로 성장/친밀/스탯 보너스가 다름 → 요리와 직결.</p>
+  </section>
+
+  <section id="s5">
+    <h2><span class="num">5</span> 배틀 — Star Arena</h2>
+    <ul>
+      <li>전투원: 포획한 생명체 또는 펫. 스탯 <b>HP/공격/방어/속도</b>.</li>
+      <li>방식: 자동 라운드(속도순 공격) — 마피아/블랙잭처럼 버튼 진행 + 임베드 로그. <b>PvE</b>(야생) · <b>PvP</b>(유저, 포인트 베팅 옵션).</li>
+      <li>보상: 포인트·재료·펫 EXP. 일일 횟수 상한(악용 방지). 주간 배틀 랭킹.</li>
+    </ul>
+  </section>
+
+  <section id="s6">
+    <h2><span class="num">6</span> 마켓 — Trading Post (유저 거래)</h2>
+    <ul>
+      <li>거래 대상: 씨앗·작물·재료·생명체 카드·음식·아이템·펫.</li>
+      <li>공개 등록: <code>/마켓 등록</code>(가격) → 등록 즉시 해당 수량 <b>에스크로(묶기)</b> → 타인 <code>/마켓 구매</code>로 포인트 결제 → 원자적 이전.</li>
+      <li>1:1 직거래 제안(선택). 자기 자신 거래 차단 · 수수료 소량(포인트 sink).</li>
+    </ul>
+  </section>
+
+  <section id="s7">
+    <h2><span class="num">7</span> 가챠 — 확률 표기</h2>
+    <table>
+      <tr><th>팩</th><th>가격</th><th>확률</th></tr>
+      <tr><td>생명체 팩</td><td>300P</td><td>일반70 · 고급22 · 희귀6 · 영웅1.7 · 전설0.3</td></tr>
+      <tr><td>알 팩(펫)</td><td>800P</td><td>공통85 · 희귀13 · 전설2</td></tr>
+      <tr><td>씨앗 팩</td><td>500P</td><td>랜덤 씨앗 3개(고급 씨앗 포함 가능)</td></tr>
+    </table>
+    <p class="muted">확률 명시(신뢰). 천장(예: 50회 누적 시 희귀 확정) 선택.</p>
+  </section>
+
+  <section id="s8">
+    <h2><span class="num">8</span> 진행도 (레벨 비슷하게)</h2>
+    <ul>
+      <li><b>숙련도 3종</b>: 재배 / 요리 / 배틀 — 행동마다 EXP, 레벨↑ 시 해금·보너스.</li>
+      <li><b>도감</b>: 생명체 도감(수집률 보상) · 펫 도감.</li>
+      <li>기존 <b>일일퀘스트 연동</b>: "오늘 3번 수확", "생명체 5마리 포획" 등 신규 퀘 추가.</li>
+    </ul>
+  </section>
+
+  <section id="s9">
+    <h2><span class="num">9</span> 경제 밸런스 (인플레이션 방지)</h2>
+    <div class="grid2">
+      <div class="card"><b class="b">포인트 획득(source)</b><br>채집 첫포획·배틀·수확 판매·마켓 판매·일일퀘</div>
+      <div class="card"><b class="b">포인트 소모(sink)</b><br>씨앗·가챠·밭 확장·요리 비용·마켓 수수료·부화</div>
+    </div>
+    <ul>
+      <li>일일 상한: 채집/물주기/자동채집/배틀 보상에 하루 캡 → 무한 파밍 차단.</li>
+      <li>재료는 <b>소각형 수요</b>(요리·아이템·배틀로 계속 소비) → 작물 가치 유지.</li>
+    </ul>
+  </section>
+
+  <section id="s10">
+    <h2><span class="num">10</span> 데이터 모델 (영속 — 봇 재시작 안전)</h2>
+    <table>
+      <tr><th>테이블</th><th>주요 컬럼</th></tr>
+      <tr><td><code>eco_dex</code></td><td>guild_id, user_id, creature_id, count, first_caught_at</td></tr>
+      <tr><td><code>eco_inventory</code></td><td>guild_id, user_id, item_key, qty (재료/작물/음식/아이템/씨앗/카드 통합)</td></tr>
+      <tr><td><code>eco_farm_plots</code></td><td>guild_id, user_id, plot_index, seed_key, planted_at, voice_seconds(누적), stage</td></tr>
+      <tr><td><code>eco_pets</code></td><td>id, guild_id, user_id, species_key, nickname, level, exp, intimacy, hp/atk/def/spd, active</td></tr>
+      <tr><td><code>eco_skills</code></td><td>guild_id, user_id, skill_key(farming/cooking/battle), level, exp</td></tr>
+      <tr><td><code>eco_market</code></td><td>listing_id, guild_id, seller_id, item_type, item_key, qty, price, created_at, status</td></tr>
+      <tr><td><code>eco_cooldowns</code></td><td>guild_id, user_id, action, last_at (일일 캡/쿨다운)</td></tr>
+    </table>
+    <p class="muted">생명체/씨앗/레시피/펫 <b>정의는 코드 상수</b>(<code>hardcoded_config</code> 또는 전용 모듈), 보유/상태만 DB. 포인트는 기존 <code>points</code> 재활용.</p>
+  </section>
+
+  <section id="s11">
+    <h2><span class="num">11</span> 명령어 (슬래시, ASTRA 테마)</h2>
+    <div class="term">채집  : (자동 스폰 + [포획] 버튼) · /도감 · /가방
+재배  : /농장 · /심기 [씨앗] · /수확 · /씨앗상점   (성장=음성 접속 중 자동)
+요리  : /요리 [레시피] · /레시피
+펫    : /펫 · /펫먹이기 [음식] · /펫입양(부화) · /펫이름
+배틀  : /배틀 [야생|@상대]
+마켓  : /마켓 · /마켓등록 [아이템] [수량] [가격] · /마켓구매 [번호]
+가챠  : /뽑기 [생명체|알|씨앗]</div>
+  </section>
+
+  <section id="s12">
+    <h2><span class="num">12</span> 악용 방지 · 버그 체크리스트</h2>
+    <ul class="chk">
+      <li><span class="box"></span><span><b>부계정 파밍</b> — 채집/물주기/자동채집/배틀에 <b>일일 캡 + 쿨다운</b>(eco_cooldowns)</span></li>
+      <li><span class="box"></span><span><b>아이템 복제</b> — 모든 인벤 변경은 <b>DB 트랜잭션</b>(차감↔증가 원자적), 수량 음수 가드</span></li>
+      <li><span class="box"></span><span><b>마켓 조작/먹튀</b> — 등록 즉시 에스크로(수량 묶기), 자기거래 차단, 구매 원자적, 멱등키</span></li>
+      <li><span class="box"></span><span><b>스폰 스나이프/봇</b> — 포획은 버튼 인터랙션만, 1회 1포획, 반응 위생</span></li>
+      <li><span class="box"></span><span><b>성장 = 누적 음성시간</b> — 봇이 음성 세션 초를 직접 검증·합산(클라 변조 불가), 잠수 채널 포함. 봇/혼자 음소거 어뷰징은 동일 캡으로 무의미</span></li>
+      <li><span class="box"></span><span><b>인플레이션</b> — source/sink 균형 + 재료 소각 수요 + 일일 캡</span></li>
+      <li><span class="box"></span><span><b>가챠 신뢰</b> — 확률 명시 + (선택)천장</span></li>
+      <li><span class="box"></span><span><b>봇 재시작</b> — 채집/농장/펫/인벤/마켓 전부 DB 영속(인메모리는 진행 중 스폰 1건뿐)</span></li>
+      <li><span class="box"></span><span><b>동시성</b> — 같은 listing 동시 구매 → 행 잠금/조건부 업데이트(rowcount)</span></li>
+    </ul>
+  </section>
+
+  <section id="s13">
+    <h2><span class="num">13</span> 구현 로드맵 (단계별 독립 출시)</h2>
+    <p class="warn">거대 프로젝트 → <b>각 페이즈가 단독으로 작동·출시 가능</b>하게 쪼갬. Phase 1만 해도 "1순위 채집게임"이 완성됨.</p>
+    <table>
+      <tr><th>Phase</th><th>내용</th><th>기반</th></tr>
+      <tr><td>① 채집 코어</td><td>생명체 정의·스폰·포획·도감·재료 드랍 + <code>/도감</code> <code>/가방</code> + DB(dex/inventory)</td><td><code>treasure_drop</code> 확장</td></tr>
+      <tr><td>② 재배</td><td>씨앗상점·심기·물주기·성장·수확 + 밭 확장 + 재배 숙련도</td><td>인벤/쿨다운</td></tr>
+      <tr><td>③ 요리/제작</td><td>레시피·제작·음식/아이템 효과 + 요리 숙련도</td><td>인벤</td></tr>
+      <tr><td>④ 펫</td><td>알/부화·먹이·성장·친밀도·동행 보너스·자동채집</td><td>요리·채집</td></tr>
+      <tr><td>⑤ 배틀</td><td>스탯·PvE/PvP·보상·랭킹</td><td>펫/생명체</td></tr>
+      <tr><td>⑥ 마켓·가챠</td><td>유저 거래(에스크로)·가챠 팩</td><td>전체</td></tr>
+      <tr><td>⑦ 마감</td><td>밸런스·일일퀘 연동·도감 보상·시즌·악용방지 점검</td><td>전체</td></tr>
+    </table>
+  </section>
+
+  <p class="foot">ASTRA · Ecosystem design v1 · 2026-06-16 · 검토 후 "이 페이즈부터 가자"/ 수정사항 알려주세요.</p>
+</div>
+</body>
+</html>

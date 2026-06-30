@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직업 시스템 구현 계획</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #c9d1d9; font-family: 'Segoe UI', sans-serif; padding: 32px; }
+  h1 { color: #58a6ff; font-size: 2rem; border-bottom: 2px solid #21262d; padding-bottom: 12px; margin-bottom: 24px; }
+  h2 { color: #f0883e; font-size: 1.3rem; margin: 32px 0 12px; }
+  h3 { color: #79c0ff; font-size: 1rem; margin: 16px 0 8px; }
+  p, li { line-height: 1.7; color: #8b949e; font-size: 0.95rem; }
+  ul { list-style: none; padding-left: 12px; }
+  ul li::before { content: "▸ "; color: #58a6ff; }
+  code { background: #161b22; color: #ff7b72; padding: 2px 6px; border-radius: 4px; font-size: 0.88rem; }
+  .section { background: #161b22; border: 1px solid #21262d; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; margin-right: 6px; }
+  .badge-blue   { background: #1f3a5f; color: #58a6ff; }
+  .badge-green  { background: #1a3d2b; color: #3fb950; }
+  .badge-orange { background: #3d2b1a; color: #f0883e; }
+  .badge-purple { background: #2d1a3d; color: #bc8cff; }
+  .badge-gold   { background: #3d3200; color: #e3b341; }
+  .badge-red    { background: #3d1a1a; color: #ff7b72; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+  th { background: #21262d; color: #58a6ff; padding: 10px 12px; text-align: left; border: 1px solid #30363d; }
+  td { padding: 9px 12px; border: 1px solid #21262d; color: #c9d1d9; }
+  tr:nth-child(even) td { background: #0d1117; }
+  .flow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .flow-box { background: #21262d; border: 1px solid #30363d; border-radius: 8px; padding: 8px 16px; font-size: 0.85rem; color: #c9d1d9; }
+  .arrow { color: #58a6ff; font-size: 1.2rem; }
+  .highlight { background: #1f2937; border-left: 3px solid #58a6ff; padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 10px 0; font-size: 0.9rem; }
+  .event-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .event-card { background: #21262d; border-radius: 8px; padding: 12px; border: 1px solid #30363d; }
+  .event-card .title { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+  .tier-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+  .tier-card { background: #21262d; border-radius: 8px; padding: 14px 12px; border: 1px solid #30363d; text-align: center; }
+  .tier-card .tier-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+  .tier-card .jobs { font-size: 0.8rem; color: #8b949e; line-height: 1.6; }
+  .db-table { margin-top: 12px; }
+  .tag { display: inline-block; background: #21262d; border: 1px solid #30363d; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; color: #79c0ff; margin: 2px; }
+  .step { display: flex; gap: 14px; margin: 10px 0; align-items: flex-start; }
+  .step-num { background: #1f3a5f; color: #58a6ff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+  .step-content { flex: 1; }
+  .cmd { background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 10px 14px; font-family: monospace; font-size: 0.88rem; color: #3fb950; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>💼 ASTRA 직업 시스템 구현 계획</h1>
+
+<!-- ── 개요 ── -->
+<div class="section">
+  <h2>📌 개요</h2>
+  <p>유저가 직업을 선택하고 쿨타임마다 <code>/일하기</code>로 포인트를 얻는 시스템. 레벨 조건에 따라 접근 가능한 직업 티어가 올라가며, 고티어 직업일수록 수입이 높다. 기존 포인트 시스템(<code>db_repo.py</code>)과 완전 연동.</p>
+  <div class="highlight">새 파일 <code>cogs/job.py</code> 단독으로 구현 — 기존 코드 최소 수정 (database.py 우선 등록 1건만 추가)</div>
+</div>
+
+<!-- ── 직업 티어 ── -->
+<div class="section">
+  <h2>🏢 직업 티어 구성</h2>
+  <div class="tier-grid">
+    <div class="tier-card">
+      <div class="tier-name" style="color:#8b949e;">⭐ 알바</div>
+      <div class="jobs">편의점 알바<br>택배 기사<br>카페 알바<br>주유소 알바</div>
+      <div style="margin-top:8px;"><span class="badge badge-blue">Lv 0+</span></div>
+      <div style="margin-top:6px;font-size:0.8rem;color:#58a6ff;">50 ~ 200P</div>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name" style="color:#3fb950;">⭐⭐ 정규직</div>
+      <div class="jobs">회사원<br>교사<br>경찰관<br>간호사</div>
+      <div style="margin-top:8px;"><span class="badge badge-green">Lv 10+</span></div>
+      <div style="margin-top:6px;font-size:0.8rem;color:#3fb950;">200 ~ 600P</div>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name" style="color:#f0883e;">⭐⭐⭐ 전문직</div>
+      <div class="jobs">의사<br>변호사<br>엔지니어<br>건축가</div>
+      <div style="margin-top:8px;"><span class="badge badge-orange">Lv 30+</span></div>
+      <div style="margin-top:6px;font-size:0.8rem;color:#f0883e;">600 ~ 1,500P</div>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name" style="color:#bc8cff;">⭐⭐⭐⭐ 관리직</div>
+      <div class="jobs">팀장<br>부장<br>임원<br>연구소장</div>
+      <div style="margin-top:8px;"><span class="badge badge-purple">Lv 50+</span></div>
+      <div style="margin-top:6px;font-size:0.8rem;color:#bc8cff;">1,500 ~ 3,500P</div>
+    </div>
+    <div class="tier-card">
+      <div class="tier-name" style="color:#e3b341;">⭐⭐⭐⭐⭐ 최고위</div>
+      <div class="jobs">CEO<br>우주비행사<br>함장 (ASTRA)<br>총독</div>
+      <div style="margin-top:8px;"><span class="badge badge-gold">Lv 70+</span></div>
+      <div style="margin-top:6px;font-size:0.8rem;color:#e3b341;">3,500 ~ 8,000P</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 전체 직업 목록 ── -->
+<div class="section">
+  <h2>📋 전체 직업 목록</h2>
+  <table>
+    <tr><th>티어</th><th>직업 ID</th><th>직업명</th><th>필요 레벨</th><th>수입 범위</th><th>쿨타임</th><th>설명 (일하기 메시지)</th></tr>
+    <tr><td><span class="badge badge-blue">알바</span></td><td><code>convenience</code></td><td>편의점 알바</td><td>0</td><td>50 ~ 200P</td><td>30분</td><td>오늘도 묵묵히 계산대를 지켰습니다.</td></tr>
+    <tr><td><span class="badge badge-blue">알바</span></td><td><code>delivery</code></td><td>택배 기사</td><td>0</td><td>70 ~ 220P</td><td>30분</td><td>무거운 박스와 씨름하며 배달을 완료했습니다.</td></tr>
+    <tr><td><span class="badge badge-blue">알바</span></td><td><code>cafe</code></td><td>카페 알바</td><td>0</td><td>60 ~ 180P</td><td>30분</td><td>라떼 아트를 완성하고 칭찬을 들었습니다.</td></tr>
+    <tr><td><span class="badge badge-blue">알바</span></td><td><code>gas_station</code></td><td>주유소 알바</td><td>0</td><td>55 ~ 190P</td><td>30분</td><td>주유기를 능숙하게 다뤄 손님을 만족시켰습니다.</td></tr>
+    <tr><td><span class="badge badge-green">정규직</span></td><td><code>office_worker</code></td><td>회사원</td><td>10</td><td>200 ~ 550P</td><td>30분</td><td>야근을 버티고 보고서를 제출했습니다.</td></tr>
+    <tr><td><span class="badge badge-green">정규직</span></td><td><code>teacher</code></td><td>교사</td><td>10</td><td>220 ~ 600P</td><td>30분</td><td>학생들에게 열정적으로 수업을 진행했습니다.</td></tr>
+    <tr><td><span class="badge badge-green">정규직</span></td><td><code>police</code></td><td>경찰관</td><td>10</td><td>210 ~ 580P</td><td>30분</td><td>사건을 해결하고 시민을 안심시켰습니다.</td></tr>
+    <tr><td><span class="badge badge-green">정규직</span></td><td><code>nurse</code></td><td>간호사</td><td>10</td><td>230 ~ 610P</td><td>30분</td><td>환자를 정성껏 돌보고 퇴근했습니다.</td></tr>
+    <tr><td><span class="badge badge-orange">전문직</span></td><td><code>doctor</code></td><td>의사</td><td>30</td><td>600 ~ 1,400P</td><td>30분</td><td>복잡한 수술을 성공적으로 마쳤습니다.</td></tr>
+    <tr><td><span class="badge badge-orange">전문직</span></td><td><code>lawyer</code></td><td>변호사</td><td>30</td><td>650 ~ 1,500P</td><td>30분</td><td>치열한 법정 공방 끝에 승소했습니다.</td></tr>
+    <tr><td><span class="badge badge-orange">전문직</span></td><td><code>engineer</code></td><td>엔지니어</td><td>30</td><td>580 ~ 1,300P</td><td>30분</td><td>까다로운 버그를 잡고 배포에 성공했습니다.</td></tr>
+    <tr><td><span class="badge badge-orange">전문직</span></td><td><code>architect</code></td><td>건축가</td><td>30</td><td>560 ~ 1,250P</td><td>30분</td><td>설계도를 완성하고 현장 감리를 마쳤습니다.</td></tr>
+    <tr><td><span class="badge badge-purple">관리직</span></td><td><code>team_leader</code></td><td>팀장</td><td>50</td><td>1,500 ~ 3,000P</td><td>30분</td><td>팀원들을 이끌고 분기 목표를 달성했습니다.</td></tr>
+    <tr><td><span class="badge badge-purple">관리직</span></td><td><code>director</code></td><td>이사</td><td>50</td><td>1,800 ~ 3,500P</td><td>30분</td><td>이사회 발표를 성공적으로 마쳤습니다.</td></tr>
+    <tr><td><span class="badge badge-purple">관리직</span></td><td><code>lab_director</code></td><td>연구소장</td><td>50</td><td>1,700 ~ 3,400P</td><td>30분</td><td>획기적인 연구 결과를 논문으로 발표했습니다.</td></tr>
+    <tr><td><span class="badge badge-gold">최고위</span></td><td><code>ceo</code></td><td>CEO</td><td>70</td><td>3,500 ~ 7,000P</td><td>30분</td><td>전략 회의를 주도하고 대형 계약을 체결했습니다.</td></tr>
+    <tr><td><span class="badge badge-gold">최고위</span></td><td><code>astronaut</code></td><td>우주비행사</td><td>70</td><td>4,000 ~ 8,000P</td><td>30분</td><td>ASTRA 함선을 조종해 임무를 완수했습니다.</td></tr>
+    <tr><td><span class="badge badge-gold">최고위</span></td><td><code>captain</code></td><td>함장</td><td>70</td><td>3,800 ~ 7,500P</td><td>30분</td><td>함대를 지휘해 성간 항로를 개척했습니다.</td></tr>
+  </table>
+</div>
+
+<!-- ── 랜덤 이벤트 ── -->
+<div class="section">
+  <h2>🎲 랜덤 이벤트 (일하기 시)</h2>
+  <div class="event-box">
+    <div class="event-card">
+      <div class="title" style="color:#e3b341;">🌟 대박 (1%)</div>
+      <p>수입 × 3배 지급<br><small>"오늘은 정말 운이 좋은 날!"</small></p>
+    </div>
+    <div class="event-card">
+      <div class="title" style="color:#3fb950;">🎉 보너스 (7%)</div>
+      <p>수입 × 1.5배 지급<br><small>"특별 수당이 지급됐습니다!"</small></p>
+    </div>
+    <div class="event-card">
+      <div class="title" style="color:#8b949e;">✅ 일반 (87%)</div>
+      <p>수입 정상 지급<br><small>직업별 랜덤 멘트</small></p>
+    </div>
+    <div class="event-card">
+      <div class="title" style="color:#f0883e;">😓 피곤함 (4%)</div>
+      <p>수입 × 0.5배<br><small>"오늘따라 몸이 무겁네요..."</small></p>
+    </div>
+    <div class="event-card">
+      <div class="title" style="color:#ff7b72;">💥 사고 (1%)</div>
+      <p>수입 0 (쿨타임은 소모)<br><small>"실수로 큰 사고가 발생했습니다."</small></p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 명령어 ── -->
+<div class="section">
+  <h2>⚡ 슬래시 명령어</h2>
+
+  <h3>/직업목록</h3>
+  <div class="cmd">/직업목록</div>
+  <p>전체 직업을 티어별로 정렬해서 embed로 표시. 본인이 이미 가진 직업은 ✅ 표시, 레벨 미달은 🔒 표시.</p>
+
+  <h3>/직업선택</h3>
+  <div class="cmd">/직업선택</div>
+  <p>명령어 실행 시 유저의 현재 레벨을 조회하고, 레벨에 따라 선택 가능한 직업을 embed + 드롭다운 메뉴(<code>discord.ui.Select</code>)로 표시.<br>
+  드롭다운에서 직업을 고른 뒤 <strong>[✅ 선택 확인]</strong> 버튼을 누르면 직업이 지정된다. 레벨 미달 직업은 드롭다운에 아예 표시되지 않음. 직업 변경 패널티 없음.</p>
+  <ul style="margin-top:8px;">
+    <li>드롭다운 옵션: 선택 가능한 직업만 표시 (레벨 조건 충족한 것)</li>
+    <li>현재 직업은 옵션 label에 ✅ 표시</li>
+    <li>View timeout 60초 — 시간 초과 시 "시간이 초과되었습니다" 편집</li>
+    <li>확인 버튼 누른 사람이 명령어 입력자가 아니면 거절 (ephemeral)</li>
+  </ul>
+
+  <h3>/일하기</h3>
+  <div class="cmd">/일하기</div>
+  <p>직업이 없으면 안내 메시지. 쿨타임 중이면 남은 시간 표시. 성공 시 랜덤 이벤트 적용 후 포인트 지급.</p>
+
+  <h3>/직업정보 [유저?]</h3>
+  <div class="cmd">/직업정보 @유저</div>
+  <p>본인 또는 타 유저의 직업, 오늘 번 포인트, 총 누적 수입, 다음 일하기까지 남은 시간 표시.</p>
+</div>
+
+<!-- ── DB 설계 ── -->
+<div class="section">
+  <h2>🗄️ DB 테이블 설계</h2>
+  <div class="db-table">
+    <h3>user_jobs</h3>
+    <table>
+      <tr><th>컬럼</th><th>타입</th><th>설명</th></tr>
+      <tr><td><code>guild_id</code></td><td>TEXT</td><td>서버 ID</td></tr>
+      <tr><td><code>user_id</code></td><td>TEXT</td><td>유저 ID</td></tr>
+      <tr><td><code>job_id</code></td><td>TEXT</td><td>직업 ID (예: <code>doctor</code>)</td></tr>
+      <tr><td><code>last_work_at</code></td><td>TEXT</td><td>마지막 일하기 시각 (ISO 8601)</td></tr>
+      <tr><td><code>total_earned</code></td><td>INTEGER DEFAULT 0</td><td>직업으로 번 총 포인트</td></tr>
+      <tr><td><code>work_count</code></td><td>INTEGER DEFAULT 0</td><td>총 일한 횟수</td></tr>
+    </table>
+    <div style="margin-top:8px;font-size:0.85rem;color:#8b949e;">PRIMARY KEY: (guild_id, user_id)</div>
+  </div>
+
+  <div class="highlight" style="margin-top:16px;">
+    <strong>database.py에 추가할 upsert rewrite:</strong><br>
+    <code>INSERT OR REPLACE INTO user_jobs</code> → PostgreSQL <code>ON CONFLICT (guild_id, user_id) DO UPDATE SET ...</code>
+  </div>
+</div>
+
+<!-- ── 구현 순서 ── -->
+<div class="section">
+  <h2>🔨 구현 순서</h2>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+      <strong>database.py</strong> — <code>CREATE TABLE IF NOT EXISTS user_jobs</code> 추가 + upsert rewrite 1건 추가
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-content">
+      <strong>cogs/job.py</strong> 생성 — 직업 정의 dict (<code>JOB_DATA</code>) 및 티어 상수 작성
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-content">
+      <strong>DB 헬퍼 함수</strong> — <code>get_user_job</code>, <code>set_user_job</code>, <code>update_work_result</code> 작성
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-content">
+      <strong>/직업목록</strong> 명령어 구현 — 티어별 embed, 본인 직업 ✅ 표시
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">5</div>
+    <div class="step-content">
+      <strong>/직업선택</strong> 명령어 구현 — 레벨 조회 → <code>JobSelectView</code> (Select + 확인 버튼) embed 전송 → 확인 시 DB 저장
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">6</div>
+    <div class="step-content">
+      <strong>/일하기</strong> 명령어 구현 — 쿨타임 체크 → 랜덤 이벤트 → 포인트 지급 → DB 갱신
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">7</div>
+    <div class="step-content">
+      <strong>/직업정보</strong> 명령어 구현 — 직업 카드 embed (누적 수입, 일한 횟수, 다음 쿨타임)
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">8</div>
+    <div class="step-content">
+      <strong>cog_manager.py</strong> — <code>Job</code> cog import 및 <code>await bot.add_cog(Job(bot))</code> 1줄 추가
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">9</div>
+    <div class="step-content">
+      <strong>cogs/__init__.py</strong> — <code>Job</code> export 추가
+    </div>
+  </div>
+</div>
+
+<!-- ── 직업선택 흐름 ── -->
+<div class="section">
+  <h2>🔄 /직업선택 처리 흐름</h2>
+  <div class="flow">
+    <div class="flow-box">유저 레벨 DB 조회</div><div class="arrow">→</div>
+    <div class="flow-box">레벨 조건 충족<br>직업 필터링</div><div class="arrow">→</div>
+    <div class="flow-box">JobSelectView 생성<br>(Select + 확인 버튼)</div><div class="arrow">→</div>
+    <div class="flow-box">embed + view<br>에페머럴 전송</div><div class="arrow">→</div>
+    <div class="flow-box">유저가 드롭다운<br>직업 선택</div><div class="arrow">→</div>
+    <div class="flow-box">[✅ 선택 확인]<br>버튼 클릭</div><div class="arrow">→</div>
+    <div class="flow-box">DB 저장<br>완료 메시지</div>
+  </div>
+
+  <h3 style="margin-top:16px;">View 구성</h3>
+  <table>
+    <tr><th>컴포넌트</th><th>타입</th><th>설명</th></tr>
+    <tr><td><code>JobSelect</code></td><td><code>discord.ui.Select</code></td><td>선택 가능한 직업 목록 (레벨 조건 충족만 표시). 현재 직업은 label에 ✅</td></tr>
+    <tr><td><code>ConfirmButton</code></td><td><code>discord.ui.Button</code> (녹색)</td><td>선택된 직업으로 확정. 직업 미선택 시 "먼저 직업을 선택하세요" ephemeral</td></tr>
+    <tr><td>View timeout</td><td>—</td><td>60초. 만료 시 embed를 "시간이 초과되었습니다"로 편집, 버튼 비활성화</td></tr>
+  </table>
+</div>
+
+<!-- ── 레벨 연동 ── -->
+<div class="section">
+  <h2>🔗 레벨 시스템 연동</h2>
+  <p>직업 선택 시 유저의 현재 레벨을 level.py가 사용하는 동일 DB에서 조회.</p>
+  <div class="highlight">
+    <code>SELECT level FROM user_levels WHERE guild_id = ? AND user_id = ?</code><br>
+    테이블명은 level.py 실제 테이블 확인 후 맞춤. 별도 API 연동 없이 DB 직접 읽기.
+  </div>
+</div>
+
+<!-- ── 일하기 흐름 ── -->
+<div class="section">
+  <h2>🔄 /일하기 처리 흐름</h2>
+  <div class="flow">
+    <div class="flow-box">직업 있는지 확인</div><div class="arrow">→</div>
+    <div class="flow-box">쿨타임 체크<br>(last_work_at + 30분)</div><div class="arrow">→</div>
+    <div class="flow-box">랜덤 이벤트 결정<br>(1%/7%/87%/4%/1%)</div><div class="arrow">→</div>
+    <div class="flow-box">포인트 범위에서<br>random.randint</div><div class="arrow">→</div>
+    <div class="flow-box">배율 적용</div><div class="arrow">→</div>
+    <div class="flow-box">포인트 지급<br>(add_user_points)</div><div class="arrow">→</div>
+    <div class="flow-box">DB 갱신<br>(last_work_at, total_earned)</div>
+  </div>
+</div>
+
+<!-- ── embed 미리보기 ── -->
+<div class="section">
+  <h2>🖼️ Embed 미리보기</h2>
+
+  <h3>/직업선택 — 초기 embed + 드롭다운 (Lv 35 유저 예시)</h3>
+  <div style="background:#2b2d31;border-left:4px solid #58a6ff;border-radius:4px;padding:14px 18px;margin:8px 0;max-width:520px;">
+    <div style="color:#58a6ff;font-weight:700;font-size:1rem;margin-bottom:4px;">💼 직업 선택</div>
+    <div style="color:#8b949e;font-size:0.85rem;margin-bottom:12px;">현재 레벨과 선택 가능한 직업을 확인하세요.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:0.82rem;margin-bottom:12px;">
+      <div style="background:#1e2630;border-radius:6px;padding:8px 10px;">
+        <div style="color:#8b949e;margin-bottom:3px;">현재 레벨</div>
+        <div style="color:#58a6ff;font-weight:700;">Lv 35</div>
+      </div>
+      <div style="background:#1e2630;border-radius:6px;padding:8px 10px;">
+        <div style="color:#8b949e;margin-bottom:3px;">현재 직업</div>
+        <div style="color:#c9d1d9;">🩺 의사</div>
+      </div>
+      <div style="background:#1e2630;border-radius:6px;padding:8px 10px;">
+        <div style="color:#8b949e;margin-bottom:3px;">해금된 티어</div>
+        <div style="color:#f0883e;">전문직까지</div>
+      </div>
+    </div>
+    <div style="font-size:0.82rem;color:#8b949e;margin-bottom:6px;">선택 가능한 직업 (14개)</div>
+    <div style="font-size:0.82rem;color:#c9d1d9;line-height:1.9;">
+      <span style="color:#8b949e;">⭐ 알바</span> — 편의점 알바, 택배 기사, 카페 알바, 주유소 알바<br>
+      <span style="color:#3fb950;">⭐⭐ 정규직</span> — 회사원, 교사, 경찰관, 간호사<br>
+      <span style="color:#f0883e;">⭐⭐⭐ 전문직</span> — 의사, 변호사, 엔지니어, 건축가<br>
+      <span style="color:#6e7681;">⭐⭐⭐⭐ 관리직</span> — 🔒 Lv 50 필요<br>
+      <span style="color:#6e7681;">⭐⭐⭐⭐⭐ 최고위</span> — 🔒 Lv 70 필요
+    </div>
+    <!-- 드롭다운 mock -->
+    <div style="margin-top:14px;background:#1e2630;border:1px solid #3d444d;border-radius:4px;padding:10px 12px;font-size:0.85rem;color:#8b949e;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:#c9d1d9;">🩺 의사 ✅ (현재 직업)</span>
+      <span>▾</span>
+    </div>
+    <div style="margin-top:4px;background:#111416;border:1px solid #3d444d;border-radius:4px;font-size:0.82rem;overflow:hidden;">
+      <div style="padding:8px 12px;color:#8b949e;border-bottom:1px solid #21262d;">⭐ 알바</div>
+      <div style="padding:8px 12px;color:#c9d1d9;border-bottom:1px solid #21262d;">편의점 알바 — 50~200P</div>
+      <div style="padding:8px 12px;color:#c9d1d9;border-bottom:1px solid #21262d;">택배 기사 — 70~220P</div>
+      <div style="padding:8px 12px;color:#8b949e;border-bottom:1px solid #21262d;">⭐⭐⭐ 전문직</div>
+      <div style="padding:8px 12px;background:#1f3a5f;color:#58a6ff;border-bottom:1px solid #21262d;">🩺 의사 ✅ — 600~1,400P</div>
+      <div style="padding:8px 12px;color:#c9d1d9;">변호사 — 650~1,500P</div>
+    </div>
+    <!-- 버튼 mock -->
+    <div style="margin-top:10px;display:flex;gap:8px;">
+      <div style="background:#248046;color:#fff;padding:8px 20px;border-radius:4px;font-size:0.85rem;font-weight:600;cursor:pointer;">✅ 선택 확인</div>
+    </div>
+    <div style="color:#6e7681;font-size:0.75rem;margin-top:10px;">ASTRA · 직업 · 60초 후 만료</div>
+  </div>
+
+  <h3 style="margin-top:20px;">/직업선택 — 확인 후 완료 메시지</h3>
+  <div style="background:#2b2d31;border-left:4px solid #3fb950;border-radius:4px;padding:14px 18px;margin:8px 0;max-width:520px;">
+    <div style="color:#3fb950;font-weight:700;margin-bottom:6px;">✅ 직업이 변경되었습니다!</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.85rem;">
+      <div><span style="color:#8b949e;">이전 직업</span><br><span style="color:#c9d1d9;">🩺 의사</span></div>
+      <div><span style="color:#8b949e;">새 직업</span><br><span style="color:#3fb950;font-weight:700;">⚖️ 변호사</span></div>
+    </div>
+    <div style="color:#6e7681;font-size:0.75rem;margin-top:10px;">ASTRA · 직업</div>
+  </div>
+
+  <h3 style="margin-top:20px;">/일하기 성공 (일반)</h3>
+  <div style="background:#2b2d31;border-left:4px solid #3fb950;border-radius:4px;padding:14px 18px;margin:8px 0;max-width:480px;">
+    <div style="color:#3fb950;font-weight:700;margin-bottom:6px;">💼 일하기 완료!</div>
+    <div style="color:#c9d1d9;font-size:0.9rem;">복잡한 수술을 성공적으로 마쳤습니다.</div>
+    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.85rem;">
+      <div><span style="color:#8b949e;">직업</span><br><span style="color:#c9d1d9;">🩺 의사</span></div>
+      <div><span style="color:#8b949e;">획득 포인트</span><br><span style="color:#3fb950;font-weight:700;">+1,240 P</span></div>
+      <div><span style="color:#8b949e;">총 누적 수입</span><br><span style="color:#c9d1d9;">87,320 P</span></div>
+      <div><span style="color:#8b949e;">다음 일하기</span><br><span style="color:#c9d1d9;">29분 59초 후</span></div>
+    </div>
+    <div style="color:#6e7681;font-size:0.75rem;margin-top:10px;">ASTRA · 직업</div>
+  </div>
+
+  <h3>/일하기 성공 (대박 이벤트)</h3>
+  <div style="background:#2b2d31;border-left:4px solid #e3b341;border-radius:4px;padding:14px 18px;margin:8px 0;max-width:480px;">
+    <div style="color:#e3b341;font-weight:700;margin-bottom:6px;">🌟 대박! 오늘은 정말 운이 좋은 날!</div>
+    <div style="color:#c9d1d9;font-size:0.9rem;">전략 회의를 주도하고 대형 계약을 체결했습니다.</div>
+    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.85rem;">
+      <div><span style="color:#8b949e;">직업</span><br><span style="color:#c9d1d9;">🏢 CEO</span></div>
+      <div><span style="color:#8b949e;">획득 포인트</span><br><span style="color:#e3b341;font-weight:700;">+15,300 P ×3</span></div>
+    </div>
+    <div style="color:#6e7681;font-size:0.75rem;margin-top:10px;">ASTRA · 직업</div>
+  </div>
+
+  <h3>/직업목록</h3>
+  <div style="background:#2b2d31;border-left:4px solid #58a6ff;border-radius:4px;padding:14px 18px;margin:8px 0;max-width:480px;">
+    <div style="color:#58a6ff;font-weight:700;margin-bottom:10px;">💼 직업 목록</div>
+    <div style="font-size:0.85rem;color:#c9d1d9;line-height:2;">
+      <div style="color:#8b949e;font-size:0.8rem;margin-bottom:2px;">⭐ 알바 (Lv 0+)</div>
+      <div>편의점 알바 · 택배 기사 · 카페 알바 · 주유소 알바</div>
+      <div style="color:#8b949e;font-size:0.8rem;margin:6px 0 2px;">⭐⭐ 정규직 (Lv 10+)</div>
+      <div>회사원 · 교사 · 경찰관 · 간호사</div>
+      <div style="color:#f0883e;font-size:0.8rem;margin:6px 0 2px;">⭐⭐⭐ 전문직 (Lv 30+) ✅ 현재 직업: 의사</div>
+      <div>🔓 의사 ✅ · 변호사 · 엔지니어 · 건축가</div>
+      <div style="color:#8b949e;font-size:0.8rem;margin:6px 0 2px;">⭐⭐⭐⭐ 관리직 🔒 Lv 50+ 필요</div>
+      <div style="color:#6e7681;">팀장 · 이사 · 연구소장</div>
+    </div>
+    <div style="color:#6e7681;font-size:0.75rem;margin-top:10px;">ASTRA · 직업</div>
+  </div>
+</div>
+
+<!-- ── 수정 파일 목록 ── -->
+<div class="section">
+  <h2>📁 수정/생성 파일 목록</h2>
+  <table>
+    <tr><th>파일</th><th>작업</th><th>내용</th></tr>
+    <tr><td><code>cogs/job.py</code></td><td><span class="badge badge-green">신규 생성</span></td><td>전체 직업 시스템 구현</td></tr>
+    <tr><td><code>cogs/database.py</code></td><td><span class="badge badge-orange">수정</span></td><td>user_jobs CREATE TABLE + upsert rewrite 1건</td></tr>
+    <tr><td><code>cogs/__init__.py</code></td><td><span class="badge badge-orange">수정</span></td><td>Job export 1줄 추가</td></tr>
+    <tr><td><code>cogs/cog_manager.py</code></td><td><span class="badge badge-orange">수정</span></td><td>Job import + add_cog 1줄 추가</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

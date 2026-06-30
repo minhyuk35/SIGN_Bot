@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGN BOT — STATUS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #050508;
+      color: rgba(255,255,255,0.75);
+      font-family: 'Courier New', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas#stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: min(480px, calc(100vw - 48px));
+      border: 1px solid rgba(80,165,255,0.18);
+      padding: 40px 40px 36px;
+      background: rgba(3,5,14,0.88);
+      backdrop-filter: blur(12px);
+    }
+
+    /* corner accents */
+    .container::before, .container::after,
+    .corner-bl, .corner-br {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+    }
+    .container::before  { top: 0;    left: 0;   border-top: 1px solid rgba(80,165,255,0.55); border-left:  1px solid rgba(80,165,255,0.55); }
+    .container::after   { top: 0;    right: 0;  border-top: 1px solid rgba(80,165,255,0.55); border-right: 1px solid rgba(80,165,255,0.55); }
+    .corner-bl          { bottom: 0; left: 0;   border-bottom: 1px solid rgba(80,165,255,0.55); border-left:  1px solid rgba(80,165,255,0.55); }
+    .corner-br          { bottom: 0; right: 0;  border-bottom: 1px solid rgba(80,165,255,0.55); border-right: 1px solid rgba(80,165,255,0.55); }
+
+    .scan-line {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(80,165,255,0.70), transparent);
+      animation: scan 3.5s ease-in-out infinite;
+    }
+    @keyframes scan {
+      0%   { opacity: 0.4; }
+      50%  { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+
+    .label {
+      font-size: 9px;
+      letter-spacing: 0.45em;
+      color: rgba(255,255,255,0.22);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .service-name {
+      font-size: clamp(2rem, 7vw, 3.2rem);
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      font-family: Georgia, serif;
+      color: rgba(225,240,255,0.96);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .service-sub {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      color: rgba(255,255,255,0.25);
+      margin-bottom: 28px;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+      margin-bottom: 24px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .status-key {
+      font-size: 9px;
+      letter-spacing: 0.35em;
+      color: rgba(255,255,255,0.22);
+      text-transform: uppercase;
+    }
+
+    .status-val {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.60);
+    }
+
+    .status-online {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(110,231,183,0.90);
+      box-shadow: 0 0 8px rgba(110,231,183,0.60);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(110,231,183,0.60); }
+      50%       { opacity: 0.6; box-shadow: 0 0 4px rgba(110,231,183,0.30); }
+    }
+
+    .status-text-online {
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      color: rgba(110,231,183,0.85);
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.30;
+    }
+
+    .footer-brand svg { flex-shrink: 0; }
+
+    .footer-brand span {
+      font-size: 9px;
+      letter-spacing: 0.42em;
+      color: white;
+    }
+
+    .footer-time {
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.18);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+
+  <div class="container">
+    <div class="scan-line"></div>
+    <div class="corner-bl"></div>
+    <div class="corner-br"></div>
+
+    <p class="label">01 — SERVICE MONITOR</p>
+
+    <h1 class="service-name">SIGN Bot</h1>
+    <p class="service-sub">DISCORD AUTOMATION · SIGN PLATFORM</p>
+
+    <div class="divider"></div>
+
+    <div class="status-row">
+      <span class="status-key">STATUS</span>
+      <div class="status-online">
+        <div class="dot"></div>
+        <span class="status-text-online">ONLINE</span>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <span class="status-key">SERVICE</span>
+      <span class="status-val">Discord Bot</span>
+    </div>
+
+    <div class="status-row">
+      <span class="status-key">REGION</span>
+      <span class="status-val">ap-southeast-1</span>
+    </div>
+
+    <div class="status-row">
+      <span class="status-key">UPTIME CHECK</span>
+      <span class="status-val">UptimeRobot / 5 min</span>
+    </div>
+
+    <div class="status-row">
+      <span class="status-key">LAST PING</span>
+      <span class="status-val" id="last-ping">—</span>
+    </div>
+
+    <div class="footer">
+      <div class="footer-brand">
+        <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+          <path d="M8 1.5L14.5 14H1.5L8 1.5Z" stroke="white" stroke-width="1" stroke-linejoin="round"/>
+        </svg>
+        <span>ASTRA / SIGN</span>
+      </div>
+      <span class="footer-time" id="clock">—</span>
+    </div>
+  </div>
+
+  <script>
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      document.getElementById('clock').textContent =
+        `${now.getUTCFullYear()}-${pad(now.getUTCMonth()+1)}-${pad(now.getUTCDate())} ` +
+        `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Last ping
+    document.getElementById('last-ping').textContent = new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC';
+
+    // Stars canvas
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({length: 160}, (_, i) => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 0.7 + 0.15,
+      a: Math.random() * 0.35 + 0.04,
+      dir: Math.random() > 0.5 ? 1 : -1,
+      spd: Math.random() * 0.003 + 0.001,
+    }));
+
+    (function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of stars) {
+        s.a += s.spd * s.dir;
+        if (s.a > 0.45 || s.a < 0.02) s.dir *= -1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180,215,255,${s.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
