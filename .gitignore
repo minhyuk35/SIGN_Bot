@@ -1,4 +1,5 @@
 .env
+.env.astra
 *.pyc
 __pycache__/
 data/database.db

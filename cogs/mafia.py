@@ -2039,6 +2039,14 @@ class Mafia(commands.Cog):
         await self._refresh_panel()
 
         # 방장에게 DM으로 "다시 시작 / 종료"를 물어본다.
+        # Export only the finished, anonymous outcome. Never send player names,
+        # private role DMs, or chat history to the public website.
+        self.bot.dispatch("astra_game_finished", {
+            "eventId": f"{game.game_id}:{game.board.id if game.board else int(discord.utils.utcnow().timestamp())}",
+            "title": f"마피아 {game.room_number}번방 종료",
+            "summary": f"{wtitle} · 참가 {len(game.players)}명 · {game.day}일 진행. 게임이 종료되어 결과가 확정됐습니다.",
+        })
+
         restart_view = MafiaRestartView(self, game)
         host_player = game.players.get(game.host_id)
         if host_player and not host_player.member.bot:

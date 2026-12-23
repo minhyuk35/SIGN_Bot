@@ -40,8 +40,11 @@ from cogs import (
     EcoRaid,
 )
 from cogs.saramin import ENABLED as SARAMIN_ENABLED, Saramin
+from cogs.astra_web import AstraWeb
 
 async def setup(bot):
+    # Load shared web/AI settings before constructing the AI DM cog.
+    await bot.add_cog(AstraWeb(bot))
     await bot.add_cog(Info(bot))
     await bot.add_cog(Boost(bot))
     await bot.add_cog(Level(bot))
